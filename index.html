@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>Nutrition Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,900;1,9..144,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0a;--s1:#141414;--s2:#1c1c1c;--s3:#252525;--s4:#2f2f2f;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.14);
+  --text:#ede8dc;--muted:#5e5a55;--dim:#3a3630;
+  --lime:#c8ff57;--lime-bg:rgba(200,255,87,.09);
+  --coral:#ff6b4a;--coral-bg:rgba(255,107,74,.09);
+  --sky:#57c8ff;--sky-bg:rgba(87,200,255,.09);
+  --gold:#ffb957;--gold-bg:rgba(255,185,87,.09);
+  --purple:#c084fc;--purple-bg:rgba(192,132,252,.09);
+  --warn:#ffb020;--warn-bg:rgba(255,176,32,.09);
+  --r:14px;--rsm:10px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html{scroll-behavior:smooth;height:100%;overflow-y:auto}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden;padding-bottom:calc(176px + var(--safe-bottom));-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.02'/%3E%3C/svg%3E");pointer-events:none;z-index:9999}
+
+/* ─── HEADER ─── */
+.app-header{padding:10px 16px 8px;border-bottom:1px solid var(--border);background:rgba(10,10,10,.97);backdrop-filter:blur(20px);position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ah-title{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:900;color:var(--text);line-height:1}
+.ah-title em{color:var(--lime);font-style:italic}
+.ah-subtitle{font-size:.6rem;color:var(--muted);margin-top:2px}
+
+/* viewing-past banner */
+.past-banner{background:var(--gold-bg);border-bottom:1px solid rgba(255,185,87,.2);padding:8px 16px;display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--gold);display:none}
+.past-banner.show{display:flex}
+
+/* ─── BOTTOM NAV ─── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(10,10,10,.98);backdrop-filter:blur(24px);border-top:1px solid var(--border);padding-bottom:var(--safe-bottom)}
+/* Top row: date nav + settings */
+.bn-toolbar{display:flex;align-items:center;justify-content:space-between;max-width:600px;margin:0 auto;padding:8px 12px 4px;border-bottom:1px solid var(--border);gap:8px}
+.date-nav-btn{background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;font-weight:700;transition:all .15s;color:var(--text);flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.date-nav-btn:active{background:var(--s3);transform:scale(.93)}
+.date-nav-btn:disabled{opacity:.25;pointer-events:none}
+.date-nav-center{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}
+.date-nav-label{font-size:.8rem;font-weight:700;color:var(--text);text-align:center;cursor:pointer;padding:8px 12px;border-radius:var(--rsm);transition:background .15s;-webkit-tap-highlight-color:transparent;min-height:40px;display:flex;align-items:center;justify-content:center;min-width:90px}
+.date-nav-label:active{background:var(--s2)}
+.date-nav-label.is-past{color:var(--muted)}
+.date-nav-label.today-label{color:var(--lime)}
+.bn-settings-btn{background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;transition:all .15s;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.bn-settings-btn:active{background:var(--s3);transform:scale(.93)}
+/* Bottom row: tabs */
+.bn-inner{display:flex;align-items:stretch;max-width:600px;margin:0 auto}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 4px 6px;cursor:pointer;border:none;background:none;color:var(--muted);font-family:'Outfit',sans-serif;font-size:.56rem;letter-spacing:.4px;text-transform:uppercase;transition:all .15s;gap:3px;-webkit-tap-highlight-color:transparent;min-height:52px}
+.bn-item:active{background:var(--s1)}
+.bn-item.active{color:var(--lime)}
+.bn-icon{font-size:1.25rem;line-height:1;transition:transform .15s}
+.bn-item.active .bn-icon{transform:scale(1.12)}
+
+/* ─── MAIN ─── */
+main{max-width:600px;margin:0 auto;padding:14px 14px 20px}
+.panel{display:none}
+.panel.active{display:block;animation:fadeUp .2s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── CARDS ─── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px}
+.card-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-title{font-size:.6rem;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card-action{font-size:.7rem;color:var(--muted);cursor:pointer;background:none;border:none;font-family:'Outfit',sans-serif;transition:color .14s;padding:4px 6px;border-radius:6px;min-height:32px;-webkit-tap-highlight-color:transparent}
+.card-action:active{color:var(--coral);background:var(--coral-bg)}
+.card-body{padding:14px 16px}
+
+/* ─── TODAY GRID ─── */
+.today-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:380px){.today-top{grid-template-columns:1fr}}
+
+/* ─── RING ─── */
+.ring-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:16px 14px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ring-wrap{position:relative;width:120px;height:120px;flex-shrink:0}
+.ring-wrap svg{transform:rotate(-90deg);display:block}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px}
+.ring-num{font-family:'Fraunces',serif;font-size:1.85rem;font-weight:900;color:var(--text);line-height:1;transition:all .4s}
+.ring-sub{font-size:.52rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.ring-legend{width:100%;display:flex;flex-direction:column;gap:6px}
+.rl{display:flex;align-items:center;gap:5px}
+.rl-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.rl-name{font-size:.65rem;color:var(--muted);flex:1}
+.rl-val{font-family:'Fraunces',serif;font-size:.75rem;font-weight:700;color:var(--text)}
+
+/* ─── MACRO CARD ─── */
+.macro-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
+.mb{display:flex;flex-direction:column;gap:5px}
+.mb-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.mb-name{font-size:.72rem;font-weight:600;color:var(--text)}
+.mb-nums{font-size:.68rem;color:var(--muted);white-space:nowrap}
+.mb-nums b{color:var(--text);font-family:'Fraunces',serif;font-size:.82rem;font-weight:700}
+.mb-track{height:5px;background:var(--s3);border-radius:3px;overflow:hidden;position:relative}
+.mb-fill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1),background .4s}
+.mb-sub{font-size:.6rem;color:var(--muted)}
+/* Fat warning states */
+.fat-warn .mb-fill{animation:fatPulse 2s ease infinite}
+.fat-danger .mb-fill{}
+@keyframes fatPulse{0%,100%{opacity:1}50%{opacity:.65}}
+.fat-warn-badge{font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:8px;margin-left:5px;transition:all .3s}
+.fat-ok{background:var(--lime-bg);color:var(--lime);display:none}
+.fat-warning{background:var(--warn-bg);color:var(--warn)}
+.fat-danger{background:var(--coral-bg);color:var(--coral)}
+
+/* ─── ALERT ─── */
+.ua{background:var(--coral-bg);border:1px solid rgba(255,107,74,.2);border-radius:var(--rsm);padding:9px 13px;margin-bottom:10px;font-size:.72rem;color:var(--coral);display:none;line-height:1.5}
+
+/* ─── MEAL LIST ─── */
+.meal-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);transition:background .12s}
+.meal-row:last-child{border-bottom:none}
+.meal-info{flex:1;min-width:0}
+.meal-name{font-size:.82rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.meal-time{font-size:.6rem;color:var(--muted);margin-top:2px}
+.meal-macros{display:flex;gap:6px;flex-shrink:0}
+.mm{text-align:center;min-width:32px}
+.mm-v{font-family:'Fraunces',serif;font-size:.78rem;font-weight:700;display:block;line-height:1}
+.mm-l{font-size:.52rem;letter-spacing:.3px;text-transform:uppercase;color:var(--muted)}
+.meal-del{background:none;border:none;cursor:pointer;color:var(--muted);font-size:.85rem;padding:8px;border-radius:7px;transition:all .13s;flex-shrink:0;line-height:1;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.meal-del:active{color:var(--coral);background:var(--coral-bg)}
+.meals-empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:.8rem;line-height:1.9}
+.meals-empty-icon{font-size:2.2rem;display:block;margin-bottom:8px;opacity:.2}
+.meals-total{padding:10px 16px;border-top:1px solid var(--border);background:var(--s2);display:flex;align-items:center}
+.mt-lbl{font-size:.58rem;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600;flex:1}
+.mt-items{display:flex;gap:10px}
+.mt-item{text-align:right}
+.mt-v{font-family:'Fraunces',serif;font-size:.82rem;font-weight:700;display:block}
+.mt-u{font-size:.52rem;color:var(--muted);display:block;text-transform:uppercase;letter-spacing:.4px}
+
+/* ─── DONUT ─── */
+.donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.donut-svg-wrap{flex-shrink:0;position:relative;width:120px;height:120px}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.donut-num{font-family:'Fraunces',serif;font-size:1.2rem;font-weight:900;color:var(--text);line-height:1}
+.donut-lbl{font-size:.52rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.donut-legend{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.dl-row{display:flex;align-items:center;gap:7px}
+.dl-pip{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+.dl-name{font-size:.7rem;color:var(--text);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-pct{font-size:.64rem;color:var(--muted);flex-shrink:0}
+.dl-val{font-family:'Fraunces',serif;font-size:.7rem;font-weight:700;color:var(--muted);flex-shrink:0;margin-left:3px}
+
+/* ─── STATS ─── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.sc-lbl{font-size:.57rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.sc-val{font-family:'Fraunces',serif;font-size:1.75rem;font-weight:900;color:var(--text);line-height:1}
+.sc-val em{color:var(--lime);font-style:normal}
+.sc-sub{font-size:.63rem;color:var(--muted);margin-top:4px}
+
+/* ─── CHARTS ─── */
+.chart-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.ch{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:5px}
+.ch-title{font-size:.57rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.ch-sub{font-family:'Fraunces',serif;font-size:.95rem;font-weight:700;color:var(--text)}
+.ch-legend{display:flex;gap:7px;flex-wrap:wrap}
+.cl{display:flex;align-items:center;gap:3px;font-size:.58rem;color:var(--muted)}
+.cl-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:110px}
+.bc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%}
+.bc-bwrap{flex:1;display:flex;align-items:flex-end;width:100%;position:relative}
+.bc-bar{width:100%;border-radius:3px 3px 0 0;transition:height .5s cubic-bezier(.4,0,.2,1);cursor:default}
+.bc-lbl{font-size:.55rem;color:var(--muted);font-weight:500}
+.bc-num{font-size:.5rem;color:var(--dim)}
+.stacked-chart{display:flex;align-items:flex-end;gap:3px;height:110px}
+.stk-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%}
+.stk-bwrap{flex:1;display:flex;flex-direction:column;justify-content:flex-end;width:100%;gap:1px}
+.stk-seg{width:100%;transition:height .5s cubic-bezier(.4,0,.2,1)}
+.stk-seg:last-child{border-radius:3px 3px 0 0}
+.stk-lbl{font-size:.52rem;color:var(--muted);font-weight:500}
+.compliance-wrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.compliance-score-block{flex-shrink:0;text-align:center;min-width:72px}
+.csc{font-family:'Fraunces',serif;font-size:2.8rem;font-weight:900;line-height:1}
+.csc-lbl{font-size:.55rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.compliance-chart-wrap{flex:1;min-width:140px}
+.macro-dist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.md-card{background:var(--s2);border-radius:var(--rsm);padding:12px;text-align:center}
+.md-num{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:900;line-height:1}
+.md-lbl{font-size:.57rem;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.md-sub{font-size:.6rem;color:var(--muted);margin-top:4px}
+.recap-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.rc{background:var(--s2);border-radius:var(--rsm);padding:12px}
+.rc-icon{font-size:1rem;margin-bottom:5px}
+.rc-lbl{font-size:.55rem;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.rc-val{font-family:'Fraunces',serif;font-size:1.2rem;font-weight:900;color:var(--text);line-height:1}
+.rc-sub{font-size:.6rem;color:var(--muted);margin-top:3px}
+.pos{color:var(--lime)} .neg{color:var(--coral)}
+.hr-row{display:grid;grid-template-columns:58px 1fr 68px 44px 44px 48px;align-items:center;gap:6px;padding:9px 14px;border-bottom:1px solid var(--border);transition:background .12s}
+.hr-row:last-child{border-bottom:none}
+.hr-date{font-size:.7rem;font-weight:600}
+.hr-bar-bg{height:3px;background:var(--s3);border-radius:2px;overflow:hidden}
+.hr-bar-fill{height:100%;border-radius:2px}
+.hr-kcal{font-family:'Fraunces',serif;font-weight:700;font-size:.78rem;text-align:right}
+.hr-mac{text-align:right}
+.hr-mv{font-family:'Fraunces',serif;font-weight:700;font-size:.74rem;display:block}
+.hr-ml{font-size:.5rem;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.badge{font-size:.55rem;padding:2px 6px;border-radius:7px;font-weight:600;text-align:center;white-space:nowrap;display:inline-block}
+.badge.ok{background:rgba(200,255,87,.1);color:var(--lime)}
+.badge.low{background:rgba(255,107,74,.1);color:var(--coral)}
+
+/* ─── PASTI SALVATI ─── */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.sh-title{font-family:'Fraunces',serif;font-size:.95rem;font-weight:700;color:var(--text)}
+.sh-tag{font-size:.55rem;background:var(--s2);color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:2px 6px;font-family:'Outfit',sans-serif;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.preset-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:14px}
+@media(min-width:480px){.preset-grid{grid-template-columns:repeat(2,1fr)}}
+.preset-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;transition:border-color .18s}
+.preset-card:active{border-color:var(--border2)}
+.pc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:9px}
+.pc-name{font-weight:600;font-size:.86rem;color:var(--text)}
+.pc-cat{font-size:.55rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:2px}
+.pc-acts{display:flex;gap:4px;flex-shrink:0}
+.pcb{border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:6px 10px;font-size:.62rem;font-family:'Outfit',sans-serif;font-weight:600;transition:all .13s;color:var(--muted);background:none;min-height:34px;-webkit-tap-highlight-color:transparent}
+.pcb:active{border-color:var(--border2);color:var(--text)}
+.pcb.log{background:var(--lime);border-color:var(--lime);color:#0a0a0a}
+.pcb.log:active{background:#fff;border-color:#fff}
+.pcb.del:active{color:var(--coral);border-color:rgba(255,107,74,.3);background:var(--coral-bg)}
+.pc-macros{display:flex;gap:10px;margin-bottom:7px}
+.pcm{text-align:center}
+.pcm-v{font-family:'Fraunces',serif;font-size:.84rem;font-weight:700;display:block;line-height:1}
+.pcm-l{font-size:.52rem;text-transform:uppercase;color:var(--muted);letter-spacing:.3px}
+.pc-ings{font-size:.66rem;color:var(--muted);line-height:1.5;border-top:1px solid var(--border);padding-top:7px;margin-top:7px}
+.sugg-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+@media(min-width:480px){.sugg-grid{grid-template-columns:repeat(2,1fr)}}
+.sugg-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:13px;transition:border-color .18s}
+.sc-top{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.sc-emoji{font-size:1.1rem}
+.sc-name{font-weight:600;font-size:.82rem;color:var(--text);line-height:1.2}
+.sc-kcal{font-size:.6rem;color:var(--muted);margin-top:1px}
+.sc-macs{display:flex;gap:7px;margin-bottom:6px}
+.scm{font-size:.64rem;color:var(--muted)}
+.scm b{font-family:'Fraunces',serif;font-weight:700}
+.sc-desc{font-size:.65rem;color:var(--muted);line-height:1.5;border-top:1px solid var(--border);padding-top:6px}
+.slog-btn{background:var(--s2);border:1px solid var(--border);color:var(--muted);font-size:.62rem;font-weight:600;font-family:'Outfit',sans-serif;padding:8px 10px;border-radius:7px;cursor:pointer;width:100%;margin-top:7px;transition:all .13s;min-height:36px;-webkit-tap-highlight-color:transparent}
+.slog-btn:active{background:var(--lime);color:#0a0a0a;border-color:var(--lime)}
+.empty-preset-btn{display:flex;align-items:center;gap:10px;background:var(--s1);border:1.5px dashed rgba(200,255,87,.2);border-radius:var(--r);padding:16px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.78rem;color:var(--muted);transition:all .18s;width:100%;min-height:54px;-webkit-tap-highlight-color:transparent}
+.empty-preset-btn:active{border-color:rgba(200,255,87,.5);color:var(--lime)}
+
+/* ─── DATABASE ─── */
+.db-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px}
+.db-top{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--s2)}
+.db-search{flex:1;min-width:140px;background:var(--s1);border:1px solid var(--border);border-radius:var(--rsm);padding:9px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.81rem;outline:none;transition:border-color .18s}
+.db-search:focus{border-color:rgba(200,255,87,.3)}
+.db-search::placeholder{color:var(--muted)}
+.db-filters{display:flex;gap:5px}
+.dbf{background:none;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:.6rem;font-weight:600;color:var(--muted);cursor:pointer;font-family:'Outfit',sans-serif;transition:all .13s;min-height:34px;-webkit-tap-highlight-color:transparent}
+.dbf:active{color:var(--text);border-color:var(--border2)}
+.dbf.active{background:var(--lime);border-color:var(--lime);color:#0a0a0a}
+.db-tbl{width:100%;border-collapse:collapse;font-size:.72rem}
+.db-tbl th{padding:8px 10px;text-align:left;font-size:.55rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);background:var(--s2)}
+.db-tbl td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.db-tbl tr:last-child td{border-bottom:none}
+.db-num{font-family:'Fraunces',serif;font-weight:700;text-align:right}
+.db-cat-tag{font-size:.52rem;color:var(--muted);background:var(--s3);padding:2px 5px;border-radius:3px;white-space:nowrap}
+.db-custom-tag{font-size:.48rem;color:var(--purple);background:var(--purple-bg);border:1px solid rgba(192,132,252,.2);padding:1px 5px;border-radius:3px;margin-left:4px}
+.db-alias{font-size:.57rem;color:var(--dim);margin-top:1px}
+.add-food-card{background:var(--s1);border:1px solid rgba(200,255,87,.14);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.afc-title{font-size:.58rem;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);margin-bottom:11px;display:flex;align-items:center;gap:5px}
+.afc-title span{color:var(--lime);font-size:.85rem}
+.afc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.afc-grid-5{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}
+.ff{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:.55rem;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.fi{background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:9px 11px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.82rem;outline:none;transition:border-color .18s;width:100%}
+.fi:focus{border-color:rgba(200,255,87,.3)}
+.fi::placeholder{color:var(--dim)}
+.fs{background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:9px 11px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.82rem;outline:none;width:100%;appearance:none;cursor:pointer}
+.fs:focus{border-color:rgba(200,255,87,.3)}
+.afc-row-save{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:7px;align-items:end}
+.afc-btn{background:var(--lime);border:none;border-radius:var(--rsm);padding:10px 14px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.6px;color:#0a0a0a;text-transform:uppercase;transition:all .15s;white-space:nowrap;align-self:end;min-height:40px;-webkit-tap-highlight-color:transparent}
+.afc-btn:active{background:#fff}
+
+/* ─── SETTINGS PANEL ─── */
+.settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.settings-overlay.open{display:flex}
+.settings-sheet{background:var(--s1);border-radius:20px 20px 0 0;width:100%;max-width:600px;padding:20px 20px calc(20px + var(--safe-bottom));border-top:1px solid var(--border2);animation:slideUp .24s ease both;max-height:90vh;overflow-y:auto}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.settings-handle{width:36px;height:4px;background:var(--s4);border-radius:2px;margin:0 auto 18px}
+.settings-title{font-family:'Fraunces',serif;font-size:1.2rem;font-weight:900;margin-bottom:18px}
+.settings-section{margin-bottom:20px}
+.settings-section-title{font-size:.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:600}
+.settings-row{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.settings-label{font-size:.72rem;color:var(--text);font-weight:500}
+.settings-desc{font-size:.66rem;color:var(--muted);line-height:1.5;margin-top:2px}
+.settings-input{background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:11px 14px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.84rem;outline:none;transition:border-color .18s;width:100%;font-family:monospace}
+.settings-input:focus{border-color:rgba(200,255,87,.3)}
+.settings-input::placeholder{color:var(--muted)}
+.settings-save-btn{background:var(--lime);border:none;border-radius:var(--rsm);padding:12px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.7px;color:#0a0a0a;text-transform:uppercase;width:100%;transition:all .15s;margin-top:6px;min-height:46px;-webkit-tap-highlight-color:transparent}
+.settings-save-btn:active{background:#fff}
+.api-status{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;margin-top:6px;padding:4px 10px;border-radius:8px}
+.api-status.ok{background:var(--lime-bg);color:var(--lime)}
+.api-status.missing{background:var(--coral-bg);color:var(--coral)}
+
+/* ─── CAMERA / AI SCAN ─── */
+.cam-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:300;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(20px + var(--safe-bottom))}
+.cam-overlay.open{display:flex}
+.cam-preview{flex:1;width:100%;max-width:600px;object-fit:cover;display:none;border-radius:0}
+.cam-preview.show{display:block}
+.cam-placeholder{flex:1;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted)}
+.cam-placeholder.hide{display:none}
+.cam-placeholder-icon{font-size:4rem;opacity:.3}
+.cam-placeholder-txt{font-size:.82rem;text-align:center;line-height:1.6}
+.cam-controls{width:100%;max-width:600px;padding:16px;background:rgba(10,10,10,.95);border-radius:20px 20px 0 0;border-top:1px solid var(--border)}
+.cam-btns{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.cam-btn{flex:1;border:none;border-radius:var(--rsm);padding:13px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;transition:all .15s;min-height:48px;-webkit-tap-highlight-color:transparent}
+.cam-btn.primary{background:var(--lime);color:#0a0a0a}
+.cam-btn.primary:disabled{opacity:.4;cursor:not-allowed}
+.cam-btn.primary:active:not(:disabled){background:#fff}
+.cam-btn.secondary{background:var(--s2);border:1px solid var(--border);color:var(--muted)}
+.cam-btn.secondary:active{background:var(--s3);color:var(--text)}
+.cam-btn.danger{background:var(--coral-bg);border:1px solid rgba(255,107,74,.3);color:var(--coral)}
+.cam-result{background:var(--s2);border-radius:var(--rsm);padding:12px;font-size:.8rem;line-height:1.6;display:none;border:1px solid var(--border)}
+.cam-result.show{display:block}
+.cam-result-title{font-weight:700;color:var(--text);margin-bottom:4px;font-size:.82rem}
+.cam-result-macros{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.crm{text-align:center}
+.crm-v{font-family:'Fraunces',serif;font-size:.88rem;font-weight:700;display:block}
+.crm-l{font-size:.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.cam-loading{text-align:center;padding:12px;font-size:.8rem;color:var(--muted);display:none}
+.cam-loading.show{display:block}
+
+/* ─── LOG BAR ─── */
+.log-bar{position:fixed;bottom:calc(108px + var(--safe-bottom));left:0;right:0;z-index:99;background:rgba(10,10,10,.98);backdrop-filter:blur(24px);border-top:1px solid var(--border);padding:10px 14px}
+.log-bar.hidden{display:none}
+.lbi{max-width:600px;margin:0 auto;display:flex;gap:8px;align-items:center;position:relative}
+.log-inp{flex:1;background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:11px 14px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.85rem;outline:none;transition:border-color .2s;-webkit-appearance:none}
+.log-inp:focus{border-color:rgba(200,255,87,.3);background:var(--s3)}
+.log-inp::placeholder{color:var(--muted);font-size:.76rem}
+.log-cam-btn{background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.2rem;transition:all .15s;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.log-cam-btn:active{background:var(--s3);transform:scale(.93)}
+.log-btn{background:var(--lime);border:none;border-radius:var(--rsm);padding:11px 16px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:.7px;color:#0a0a0a;text-transform:uppercase;transition:all .15s;flex-shrink:0;white-space:nowrap;min-height:44px;-webkit-tap-highlight-color:transparent}
+.log-btn:active{background:#fff}
+.sugg-box{position:absolute;bottom:calc(100% + 8px);left:0;right:0;background:var(--s2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;z-index:300;max-height:210px;overflow-y:auto;box-shadow:0 -10px 36px rgba(0,0,0,.6);display:none}
+.si{padding:11px 14px;font-size:.78rem;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .1s;border-bottom:1px solid var(--border);min-height:44px;-webkit-tap-highlight-color:transparent}
+.si:last-child{border-bottom:none}
+.si:active{background:var(--s3)}
+.si-name{flex:1;color:var(--text);font-weight:500}
+.si-k{font-family:'Fraunces',serif;font-weight:700;color:var(--gold);font-size:.78rem;flex-shrink:0}
+.si-m{font-size:.6rem;color:var(--muted);flex-shrink:0}
+
+/* ─── MODAL (preset) ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--s1);border-radius:20px 20px 0 0;width:100%;max-width:600px;padding:20px 18px calc(20px + var(--safe-bottom));border-top:1px solid var(--border2);animation:slideUp .22s ease both;max-height:90vh;overflow-y:auto}
+.modal-title{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:900;margin-bottom:16px}
+.mfr{margin-bottom:11px}
+.mfl{font-size:.57rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;display:block}
+.mfi{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:10px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.83rem;outline:none;transition:border-color .18s;-webkit-appearance:none}
+.mfi:focus{border-color:rgba(200,255,87,.32)}
+.mfi::placeholder{color:var(--muted)}
+.mfs{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:10px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.83rem;outline:none;appearance:none;cursor:pointer}
+.mfs:focus{border-color:rgba(200,255,87,.32)}
+.ing-list{display:flex;flex-direction:column;gap:4px;margin-bottom:7px}
+.ing-row{display:flex;align-items:center;gap:7px;background:var(--s2);border-radius:7px;padding:8px 11px;font-size:.77rem}
+.ing-name{flex:1;color:var(--text)}
+.ing-mac{font-size:.65rem;color:var(--muted)}
+.ing-del{background:none;border:none;cursor:pointer;color:var(--dim);font-size:.85rem;transition:color .12s;padding:4px;min-width:28px}
+.ing-del:active{color:var(--coral)}
+.add-ing-row{display:flex;gap:6px}
+.add-ing-inp{flex:1;background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:9px 11px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.8rem;outline:none;-webkit-appearance:none}
+.add-ing-inp:focus{border-color:rgba(200,255,87,.28)}
+.add-ing-inp::placeholder{color:var(--muted)}
+.add-ing-btn{background:var(--s3);border:1px solid var(--border);border-radius:7px;padding:9px 12px;cursor:pointer;font-size:.7rem;font-weight:600;color:var(--text);font-family:'Outfit',sans-serif;transition:all .13s;white-space:nowrap;min-height:40px;-webkit-tap-highlight-color:transparent}
+.add-ing-btn:active{background:var(--border2)}
+.hint{font-size:.6rem;color:var(--muted);margin-top:5px}
+.modal-btns{display:flex;gap:8px;margin-top:16px}
+.btn-p{flex:1;background:var(--lime);border:none;border-radius:var(--rsm);padding:12px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.74rem;font-weight:700;letter-spacing:.6px;color:#0a0a0a;text-transform:uppercase;transition:all .15s;min-height:46px;-webkit-tap-highlight-color:transparent}
+.btn-p:active{background:#fff}
+.btn-s{background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:12px 16px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.72rem;font-weight:600;color:var(--muted);transition:all .15s;min-height:46px;-webkit-tap-highlight-color:transparent}
+.btn-s:active{color:var(--text)}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-10px);z-index:400;background:var(--s2);border:1px solid var(--border2);border-radius:12px;padding:11px 16px;max-width:92vw;width:340px;display:flex;gap:9px;align-items:flex-start;box-shadow:0 8px 40px rgba(0,0,0,.5);opacity:0;transition:all .26s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:rgba(200,255,87,.2)}
+.toast.err{border-color:rgba(255,107,74,.2)}
+.ti{font-size:.9rem;flex-shrink:0;margin-top:1px}
+.tt{font-weight:600;font-size:.78rem;margin-bottom:2px}
+.tb{font-size:.7rem;color:var(--muted);line-height:1.4}
+
+/* ─── MISC ─── */
+@keyframes popIn{0%{transform:scale(.86);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+.new-meal{animation:popIn .26s ease both}
+.mb10{margin-bottom:10px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:420px){.two-col{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div>
+    <div class="ah-title">Nutrition<em>.</em></div>
+    <div class="ah-subtitle" id="hDate"></div>
+  </div>
+  <span id="hcK" style="display:none"></span>
+  <span id="hcP" style="display:none"></span>
+  <span id="hcR" style="display:none"></span>
+</header>
+
+<!-- PAST DAY BANNER -->
+<div class="past-banner" id="pastBanner">
+  📅 <span id="pastBannerText">Stai visualizzando un giorno passato</span> — <b onclick="goToToday()" style="cursor:pointer;text-decoration:underline">Torna ad oggi</b>
+</div>
+
+<main>
+
+<!-- ═══ OGGI ═══ -->
+<div class="panel active" id="panel-oggi">
+  <div class="today-top">
+    <div class="ring-card">
+      <div class="ring-wrap">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--s3)" stroke-width="10"/>
+          <circle id="ringTrack" cx="60" cy="60" r="50" fill="none" stroke="var(--lime)" stroke-width="10"
+            stroke-dasharray="314.2" stroke-dashoffset="314.2" stroke-linecap="round"
+            style="transition:stroke-dashoffset .75s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 7px rgba(200,255,87,.2))"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-num" id="ringNum">0</div>
+          <div class="ring-sub">kcal</div>
+        </div>
+      </div>
+      <div class="ring-legend">
+        <div class="rl"><div class="rl-dot" style="background:var(--lime)"></div><span class="rl-name">Target</span><span class="rl-val">2.325</span></div>
+        <div class="rl"><div class="rl-dot" style="background:var(--coral)"></div><span class="rl-name">Rimaste</span><span class="rl-val" id="rlRem">2.325</span></div>
+        <div class="rl"><div class="rl-dot" style="background:var(--gold)"></div><span class="rl-name">Fatto</span><span class="rl-val" id="rlPct">0%</span></div>
+      </div>
+    </div>
+    <div class="macro-card">
+      <div class="mb">
+        <div class="mb-top"><span class="mb-name">Proteine</span><span class="mb-nums"><b id="vP">0</b> / 145g</span></div>
+        <div class="mb-track"><div class="mb-fill" id="fP" style="width:0%;background:var(--lime)"></div></div>
+        <div class="mb-sub" id="sP">145g rim.</div>
+      </div>
+      <div class="mb">
+        <div class="mb-top"><span class="mb-name">Carboidrati</span><span class="mb-nums"><b id="vC">0</b> / 290g</span></div>
+        <div class="mb-track"><div class="mb-fill" id="fC" style="width:0%;background:var(--sky)"></div></div>
+        <div class="mb-sub" id="sC">290g rim.</div>
+      </div>
+      <div class="mb" id="fatBlock">
+        <div class="mb-top">
+          <span class="mb-name">Grassi <span class="fat-warn-badge fat-ok" id="fatBadge">✓ OK</span></span>
+          <span class="mb-nums"><b id="vF">0</b> / 65g</span>
+        </div>
+        <div class="mb-track"><div class="mb-fill" id="fF" style="width:0%;background:var(--coral)"></div></div>
+        <div class="mb-sub" id="sF">65g rim. · 1g/kg</div>
+      </div>
+      <div class="mb">
+        <div class="mb-top"><span class="mb-name">Calorie</span><span class="mb-nums"><b id="vK">0</b> / 2325</span></div>
+        <div class="mb-track"><div class="mb-fill" id="fK" style="width:0%;background:var(--gold)"></div></div>
+        <div class="mb-sub" id="sK">2325 rim.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ua" id="ua"></div>
+
+  <div class="card mb10">
+    <div class="card-head">
+      <div class="card-title" id="mealCardTitle">Pasti di oggi</div>
+      <button class="card-action" id="resetDayBtn" onclick="resetDay()">Svuota</button>
+    </div>
+    <div id="mealList"></div>
+    <div id="mealsTotal" style="display:none" class="meals-total">
+      <span class="mt-lbl">Totale</span>
+      <div class="mt-items">
+        <div class="mt-item"><span class="mt-v" id="totK" style="color:var(--gold)">0</span><span class="mt-u">kcal</span></div>
+        <div class="mt-item"><span class="mt-v" id="totP" style="color:var(--lime)">0g</span><span class="mt-u">pro</span></div>
+        <div class="mt-item"><span class="mt-v" id="totC" style="color:var(--sky)">0g</span><span class="mt-u">carb</span></div>
+        <div class="mt-item"><span class="mt-v" id="totF" style="color:var(--coral)">0g</span><span class="mt-u">fat</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card mb10" id="donutCard" style="display:none">
+    <div class="ch"><div><div class="ch-title">Distribuzione Pasti</div><div class="ch-sub">Calorie per pasto</div></div></div>
+    <div class="donut-wrap">
+      <div class="donut-svg-wrap">
+        <svg id="donutSvg" width="120" height="120" viewBox="0 0 120 120"></svg>
+        <div class="donut-center"><div class="donut-num" id="donutNum">0</div><div class="donut-lbl">kcal</div></div>
+      </div>
+      <div class="donut-legend" id="donutLeg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STATISTICHE ═══ -->
+<div class="panel" id="panel-statistiche">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="sc-lbl">Media Calorica</div><div class="sc-val" id="stAvg"><em>—</em></div><div class="sc-sub" id="stAvgS">—</div></div>
+    <div class="stat-card"><div class="sc-lbl">Giorni Tracciati</div><div class="sc-val" id="stDays"><em>0</em></div><div class="sc-sub">con pasti loggati</div></div>
+    <div class="stat-card"><div class="sc-lbl">Target Raggiunto</div><div class="sc-val" id="stHit"><em>0</em></div><div class="sc-sub">giorni ≥ 90% kcal</div></div>
+    <div class="stat-card"><div class="sc-lbl">Proteine Medie</div><div class="sc-val" id="stPro"><em>—</em></div><div class="sc-sub">target 145g</div></div>
+  </div>
+  <div class="chart-card">
+    <div class="ch">
+      <div><div class="ch-title">Compliance Score</div><div class="ch-sub">Precisione vs target</div></div>
+      <div class="ch-legend"><div class="cl"><div class="cl-dot" style="background:var(--lime)"></div>score</div><div class="cl"><div class="cl-dot" style="background:rgba(200,255,87,.25)"></div>80%</div></div>
+    </div>
+    <div class="compliance-wrap">
+      <div class="compliance-score-block"><div class="csc" id="compScore">—</div><div class="csc-lbl">avg 14gg</div></div>
+      <div class="compliance-chart-wrap"><div id="compSvg" style="height:80px"></div></div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="chart-card" style="margin-bottom:0"><div class="ch"><div><div class="ch-title">Calorie</div><div class="ch-sub">7 giorni</div></div><div class="ch-legend"><div class="cl"><div class="cl-dot" style="background:var(--lime)"></div>kcal</div></div></div><div class="bar-chart" id="weekChart"></div></div>
+    <div class="chart-card" style="margin-bottom:0"><div class="ch"><div><div class="ch-title">Macro Stack</div><div class="ch-sub">14 giorni</div></div><div class="ch-legend"><div class="cl"><div class="cl-dot" style="background:var(--lime)"></div>P</div><div class="cl"><div class="cl-dot" style="background:var(--sky)"></div>C</div><div class="cl"><div class="cl-dot" style="background:var(--coral)"></div>G</div></div></div><div class="stacked-chart" id="stackedChart"></div></div>
+  </div>
+  <div class="mb10"></div>
+  <div class="chart-card"><div class="ch"><div><div class="ch-title">Media Macro</div><div class="ch-sub">Giorni tracciati</div></div></div><div class="macro-dist"><div class="md-card"><div class="md-num" style="color:var(--lime)" id="avgP">—</div><div class="md-lbl">Proteine</div><div class="md-sub" id="avgPS">145g</div></div><div class="md-card"><div class="md-num" style="color:var(--sky)" id="avgC">—</div><div class="md-lbl">Carb</div><div class="md-sub" id="avgCS">290g</div></div><div class="md-card"><div class="md-num" style="color:var(--coral)" id="avgF">—</div><div class="md-lbl">Grassi</div><div class="md-sub" id="avgFS">65g</div></div></div></div>
+  <div class="chart-card"><div class="ch"><div><div class="ch-title">Record & Analisi</div><div class="ch-sub">Best, streak, week</div></div></div><div class="recap-grid" id="recapGrid"></div></div>
+  <div class="card"><div class="card-head"><div class="card-title">Storico</div></div><div id="historyList"></div></div>
+</div>
+
+<!-- ═══ PASTI SALVATI ═══ -->
+<div class="panel" id="panel-pasti">
+  <div class="sh"><div class="sh-title">I Tuoi Pasti</div><button class="log-btn" style="position:static;padding:9px 14px;font-size:.63rem" onclick="openModal()">+ Nuovo</button></div>
+  <div id="presetGrid" class="preset-grid"></div>
+  <div class="sh" style="margin-top:18px"><div class="sh-title">Suggerimenti <span class="sh-tag">Built-in</span></div></div>
+  <div id="suggestionsArea"></div>
+</div>
+
+<!-- ═══ DATABASE ═══ -->
+<div class="panel" id="panel-database">
+  <div class="add-food-card">
+    <div class="afc-title"><span>+</span> Aggiungi Alimento Custom</div>
+    <div class="afc-grid">
+      <div class="ff"><label class="fl">Nome</label><input class="fi" id="cfName" type="text" placeholder="Cookies, Merendina…"></div>
+      <div class="ff"><label class="fl">Categoria</label><select class="fs" id="cfCat"><option>Cereali</option><option>Carne</option><option>Pesce</option><option>Uova</option><option>Latticini</option><option>Legumi</option><option>Verdure</option><option>Frutta</option><option>Grassi</option><option>Tuberi</option><option selected>Snack/Custom</option><option>Dolci</option><option>Bevande</option><option>Condimenti</option></select></div>
+    </div>
+    <div class="afc-grid-5">
+      <div class="ff"><label class="fl">Kcal/100g</label><input class="fi" id="cfK" type="number" placeholder="450" min="0"></div>
+      <div class="ff"><label class="fl">Pro g</label><input class="fi" id="cfP" type="number" placeholder="8" min="0"></div>
+      <div class="ff"><label class="fl">Carb g</label><input class="fi" id="cfC" type="number" placeholder="55" min="0"></div>
+      <div class="ff"><label class="fl">Fat g</label><input class="fi" id="cfF" type="number" placeholder="18" min="0"></div>
+      <div class="ff"><label class="fl">Alias</label><input class="fi" id="cfAlias" type="text" placeholder="cookies,biscotto"></div>
+    </div>
+    <div class="afc-row-save" style="margin-top:10px">
+      <div></div>
+      <button class="afc-btn" onclick="addCustomFood()">Salva nel DB</button>
+    </div>
+  </div>
+  <div class="db-card">
+    <div class="db-top">
+      <input class="db-search" id="dbSearch" type="text" placeholder="Cerca… (es. gnocchi, speck)" oninput="renderDB()">
+      <div class="db-filters"><button class="dbf active" onclick="setDbF('all',this)">Tutti</button><button class="dbf" onclick="setDbF('custom',this)">⭐</button></div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="db-tbl">
+        <thead><tr><th>Alimento</th><th>Cat.</th><th style="text-align:right">Kcal</th><th style="text-align:right">Pro</th><th style="text-align:right">Carb</th><th style="text-align:right">Fat</th><th style="text-align:right;min-width:100px">Per unità</th><th></th></tr></thead>
+        <tbody id="dbBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- LOG BAR -->
+<div class="log-bar" id="logBar">
+  <div class="lbi">
+    <div class="sugg-box" id="suggBox"></div>
+    <input class="log-inp" id="barInput" type="text" autocomplete="off"
+      placeholder="riso 100g, pollo 150g, uova 2…"
+      onkeydown="onKey(event)" oninput="onInput(event)">
+    <button class="log-cam-btn" onclick="openCamera()" title="Fotografa il cibo">📷</button>
+    <button class="log-btn" onclick="logMeal()">Log</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <!-- Row 1: date navigation + settings (thumb-reachable) -->
+  <div class="bn-toolbar">
+    <button class="date-nav-btn" id="prevDayBtn" onclick="changeDay(-1)">‹</button>
+    <div class="date-nav-center">
+      <div class="date-nav-label today-label" id="dateNavLabel" onclick="goToToday()">Oggi</div>
+    </div>
+    <button class="date-nav-btn" id="nextDayBtn" onclick="changeDay(+1)" disabled>›</button>
+    <button class="bn-settings-btn" onclick="openSettings()">⚙️</button>
+  </div>
+  <!-- Row 2: tabs -->
+  <div class="bn-inner">
+    <button class="bn-item active" id="bn-oggi" onclick="goTab('oggi',this)"><span class="bn-icon">🍽️</span>Oggi</button>
+    <button class="bn-item" id="bn-statistiche" onclick="goTab('statistiche',this)"><span class="bn-icon">📊</span>Stats</button>
+    <button class="bn-item" id="bn-pasti" onclick="goTab('pasti',this)"><span class="bn-icon">⭐</span>Pasti</button>
+    <button class="bn-item" id="bn-database" onclick="goTab('database',this)"><span class="bn-icon">🗃️</span>DB</button>
+  </div>
+</nav>
+
+<!-- SETTINGS SHEET -->
+<div class="settings-overlay" id="settingsOverlay" onclick="closeSettingsIfBg(event)">
+  <div class="settings-sheet">
+    <div class="settings-handle"></div>
+    <div class="settings-title">Impostazioni</div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">AI Scan — API Key</div>
+      <div class="settings-row">
+        <label class="settings-label">Anthropic API Key</label>
+        <div class="settings-desc">Necessaria per la funzione 📷 Fotografa il cibo. La chiave viene salvata solo su questo dispositivo.</div>
+        <input class="settings-input" id="apiKeyInput" type="password" placeholder="sk-ant-api03-…">
+        <div class="api-status" id="apiStatus"></div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Target Giornalieri</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="settings-row"><label class="settings-label">Kcal</label><input class="settings-input" id="setKcal" type="number" placeholder="2325"></div>
+        <div class="settings-row"><label class="settings-label">Proteine (g)</label><input class="settings-input" id="setPro" type="number" placeholder="145"></div>
+        <div class="settings-row"><label class="settings-label">Carb (g)</label><input class="settings-input" id="setCarb" type="number" placeholder="290"></div>
+        <div class="settings-row"><label class="settings-label">Grassi max (g)</label><input class="settings-input" id="setFat" type="number" placeholder="65"></div>
+      </div>
+    </div>
+
+    <button class="settings-save-btn" onclick="saveSettings()">Salva Impostazioni</button>
+  </div>
+</div>
+
+<!-- CAMERA OVERLAY -->
+<div class="cam-overlay" id="camOverlay">
+  <div class="cam-placeholder" id="camPlaceholder">
+    <div class="cam-placeholder-icon">📷</div>
+    <div class="cam-placeholder-txt">Scatta una foto o carica un'immagine<br>del cibo per stimare i macro con AI</div>
+  </div>
+  <img class="cam-preview" id="camPreview" alt="Anteprima cibo">
+  <div class="cam-controls">
+    <div class="cam-result" id="camResult">
+      <div class="cam-result-title" id="camResultName"></div>
+      <div class="cam-result-macros" id="camResultMacros"></div>
+    </div>
+    <div class="cam-loading" id="camLoading">🤖 Analisi AI in corso…</div>
+    <div class="cam-btns">
+      <label class="cam-btn secondary" style="display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0">
+        📁 Scegli foto
+        <input type="file" accept="image/*" capture="environment" id="camFileInput" style="display:none" onchange="onPhotoSelected(event)">
+      </label>
+      <button class="cam-btn primary" id="camAnalyzeBtn" onclick="analyzePhoto()" disabled>🔍 Analizza</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <button class="cam-btn secondary" style="flex:1" onclick="addCamResult()" id="camAddBtn" style="display:none">✅ Aggiungi</button>
+      <button class="cam-btn danger" style="flex:1" onclick="closeCamera()">✕ Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRESET MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalIfBg(event)">
+  <div class="modal">
+    <div class="modal-title">Nuovo Pasto Predefinito</div>
+    <div class="mfr"><label class="mfl">Nome pasto</label><input class="mfi" id="mealName" type="text" placeholder="es. Pasta al Tonno, Colazione Fit…"></div>
+    <div class="mfr"><label class="mfl">Categoria</label>
+      <select class="mfs" id="mealCat">
+        <option>☀️ Colazione</option><option>🍽️ Pranzo</option><option selected>🌙 Cena</option>
+        <option>🥜 Snack</option><option>⚡ Pre-workout</option><option>💪 Post-workout</option>
+      </select>
+    </div>
+    <div class="mfr">
+      <label class="mfl">Ingredienti</label>
+      <div class="ing-list" id="ingList"></div>
+      <div class="add-ing-row">
+        <input class="add-ing-inp" id="ingInp" type="text" placeholder="es. riso 100g, uova 2" onkeydown="if(event.key==='Enter')addIng()">
+        <button class="add-ing-btn" onclick="addIng()">+ Add</button>
+      </div>
+      <div class="hint">Formato: <b style="color:var(--text)">alimento quantità</b></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-s" onclick="closeModal()">Annulla</button>
+      <button class="btn-p" onclick="savePreset()">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="ti" id="toastI"></div>
+  <div><div class="tt" id="toastT"></div><div class="tb" id="toastB"></div></div>
+</div>
+
+<script>
+
+const DB_BUILTIN=[
+  // ── CEREALI & PASTA ──
+  {n:'Riso bianco cotto',    a:['riso','riso cotto','riso bianco'],           cat:'Cereali',   k:130,p:2.7,c:28.7,f:0.3, portions:[{label:'piatto (250g)',g:250},{label:'porzione (180g)',g:180}]},
+  {n:'Riso bianco crudo',    a:['riso crudo','riso secco'],                   cat:'Cereali',   k:358,p:6.7,c:79.0,f:0.4, portions:[{label:'porzione secca (80g)',g:80}]},
+  {n:'Riso integrale cotto', a:['riso integrale'],                            cat:'Cereali',   k:111,p:2.6,c:23.0,f:0.9, portions:[{label:'porzione (180g)',g:180}]},
+  {n:'Riso basmati cotto',   a:['basmati'],                                   cat:'Cereali',   k:121,p:2.5,c:26.5,f:0.4, portions:[{label:'porzione (180g)',g:180}]},
+  {n:'Pasta cotta',          a:['pasta','spaghetti','penne','rigatoni','fusilli','tagliatelle','linguine'], cat:'Cereali', k:131,p:5.0,c:26.0,f:0.9, portions:[{label:'piatto (250g)',g:250},{label:'porzione (200g)',g:200}]},
+  {n:'Pasta secca',          a:['pasta secca','pasta cruda'],                 cat:'Cereali',   k:352,p:12.5,c:70.2,f:1.5, portions:[{label:'porzione secca (80g)',g:80}]},
+  {n:'Gnocchi di patate',    a:['gnocchi','gnocco'],                          cat:'Cereali',   k:153,p:3.5,c:28.5,f:3.5, portions:[{label:'porzione (200g)',g:200}]},
+  {n:'Lasagne cotte',        a:['lasagne','lasagna'],                         cat:'Cereali',   k:135,p:5.5,c:25.0,f:2.5, portions:[{label:'porzione (250g)',g:250}]},
+  {n:'Avena fiocchi',        a:['avena','oatmeal','porridge','fiocchi avena'],cat:'Cereali',   k:379,p:13.2,c:67.7,f:7.1, portions:[{label:'ciotola (50g)',g:50},{label:'ciotola grande (80g)',g:80}]},
+  {n:'Pane bianco',          a:['pane','pane bianco'],                        cat:'Cereali',   k:265,p:9.0,c:49.0,f:3.2, g:35, u:'pz', ul:'1 fetta ≈ 35g'},
+  {n:'Pane integrale',       a:['pane integrale'],                            cat:'Cereali',   k:247,p:9.5,c:44.0,f:3.5, g:35, u:'pz', ul:'1 fetta ≈ 35g'},
+  {n:'Pane di segale',       a:['segale','pane segale'],                      cat:'Cereali',   k:259,p:8.5,c:48.0,f:3.3, g:35, u:'pz', ul:'1 fetta ≈ 35g'},
+  {n:'Panino',               a:['panino'],                                    cat:'Cereali',   k:265,p:9.0,c:49.0,f:3.2, g:80, u:'pz', ul:'1 panino ≈ 80g'},
+  {n:'Fette biscottate',     a:['fette biscottate','fetta biscottata'],       cat:'Cereali',   k:408,p:10.0,c:76.0,f:7.0, g:10, u:'pz', ul:'1 fetta ≈ 10g'},
+  {n:'Crackers',             a:['crackers','cracker'],                        cat:'Cereali',   k:428,p:9.5,c:68.0,f:12.5, g:7, u:'pz', ul:'1 cracker ≈ 7g'},
+  {n:'Grissino',             a:['grissini','grissino'],                       cat:'Cereali',   k:432,p:10.0,c:68.0,f:14.0, g:10, u:'pz', ul:'1 grissino ≈ 10g'},
+  {n:'Couscous cotto',       a:['couscous','cous cous'],                      cat:'Cereali',   k:112,p:3.8,c:23.2,f:0.2, portions:[{label:'porzione (180g)',g:180}]},
+  {n:'Quinoa cotta',         a:['quinoa'],                                    cat:'Cereali',   k:120,p:4.4,c:21.3,f:1.9, portions:[{label:'porzione (180g)',g:180}]},
+  {n:'Farro cotto',          a:['farro'],                                     cat:'Cereali',   k:170,p:6.5,c:34.0,f:0.9, portions:[{label:'porzione (180g)',g:180}]},
+  {n:'Bulgur cotto',         a:['bulgur'],                                    cat:'Cereali',   k:83, p:3.1,c:18.6,f:0.2, portions:[{label:'porzione (180g)',g:180}]},
+  {n:'Polenta cotta',        a:['polenta'],                                   cat:'Cereali',   k:83, p:1.8,c:18.0,f:0.5, portions:[{label:'porzione (200g)',g:200}]},
+  {n:'Cornflakes',           a:['cornflakes','corn flakes','cereali colazione'],cat:'Cereali', k:378,p:7.0,c:84.0,f:0.9, portions:[{label:'ciotola (40g)',g:40}]},
+  {n:'Müsli',                a:['muesli','muesli'],                           cat:'Cereali',   k:363,p:9.0,c:61.0,f:9.0, portions:[{label:'ciotola (50g)',g:50}]},
+  {n:'Farina 00',            a:['farina'],                                    cat:'Cereali',   k:361,p:10.0,c:75.0,f:1.2},
+  {n:'Tortilla / Piadina',   a:['tortilla','piadina'],                        cat:'Cereali',   k:310,p:8.0,c:50.0,f:8.5, g:60, u:'pz', ul:'1 tortilla ≈ 60g'},
+  {n:'Gallette di riso',     a:['gallette','gallette riso'],                  cat:'Cereali',   k:384,p:8.0,c:81.5,f:2.9, g:10, u:'pz', ul:'1 galletta ≈ 10g'},
+  // ── CARNE ──
+  {n:'Petto di pollo',       a:['pollo','petto pollo','chicken','chicken breast'],cat:'Carne', k:165,p:31.0,c:0.0,f:3.6, portions:[{label:'petto piccolo (130g)',g:130},{label:'petto grande (200g)',g:200}]},
+  {n:'Coscia di pollo',      a:['coscia pollo'],                              cat:'Carne',     k:209,p:26.0,c:0.0,f:11.5, g:150,u:'pz',ul:'1 coscia ≈ 150g'},
+  {n:'Pollo arrosto',        a:['pollo arrosto','pollo cotto'],               cat:'Carne',     k:239,p:27.3,c:0.0,f:14.0, portions:[{label:'porzione (150g)',g:150}]},
+  {n:'Tacchino petto',       a:['tacchino'],                                  cat:'Carne',     k:104,p:22.0,c:0.0,f:1.3, portions:[{label:'fettina (80g)',g:80}]},
+  {n:'Fesa di tacchino',     a:['fesa tacchino'],                             cat:'Carne',     k:101,p:22.5,c:0.5,f:0.8, g:15, u:'pz', ul:'1 fetta ≈ 15g'},
+  {n:'Manzo macinato',       a:['manzo','carne macinata','macinato'],         cat:'Carne',     k:215,p:26.1,c:0.0,f:12.5, portions:[{label:'porzione (150g)',g:150}]},
+  {n:'Bistecca di manzo',    a:['bistecca'],                                  cat:'Carne',     k:271,p:26.3,c:0.0,f:18.0, portions:[{label:'piccola (150g)',g:150},{label:'grande (250g)',g:250}]},
+  {n:'Filetto di manzo',     a:['filetto manzo','filetto'],                   cat:'Carne',     k:214,p:28.0,c:0.0,f:11.0, portions:[{label:'porzione (180g)',g:180}]},
+  {n:'Vitello',              a:['vitello'],                                   cat:'Carne',     k:172,p:28.0,c:0.0,f:6.5, portions:[{label:'fettina (120g)',g:120}]},
+  {n:'Lonza di maiale',      a:['maiale','lonza'],                            cat:'Carne',     k:182,p:28.0,c:0.0,f:7.5, portions:[{label:'fetta (150g)',g:150}]},
+  {n:'Braciola di maiale',   a:['braciola'],                                  cat:'Carne',     k:197,p:26.0,c:0.0,f:10.5, g:180,u:'pz',ul:'1 braciola ≈ 180g'},
+  {n:'Agnello',              a:['agnello'],                                   cat:'Carne',     k:294,p:25.0,c:0.0,f:21.0, portions:[{label:'porzione (150g)',g:150}]},
+  {n:'Prosciutto cotto',     a:['prosciutto cotto','prosciutto'],             cat:'Carne',     k:115,p:17.0,c:1.5,f:4.8, g:15, u:'pz', ul:'1 fetta ≈ 15g'},
+  {n:'Prosciutto crudo',     a:['prosciutto crudo'],                          cat:'Carne',     k:215,p:25.0,c:0.0,f:13.0, g:10, u:'pz', ul:'1 fetta ≈ 10g'},
+  {n:'Speck',                a:['speck'],                                     cat:'Carne',     k:281,p:26.0,c:0.0,f:19.5, g:10, u:'pz', ul:'1 fetta ≈ 10g'},
+  {n:'Bresaola',             a:['bresaola'],                                  cat:'Carne',     k:151,p:32.0,c:0.0,f:2.3, g:10, u:'pz', ul:'1 fetta ≈ 10g'},
+  {n:'Mortadella',           a:['mortadella'],                                cat:'Carne',     k:311,p:15.0,c:0.5,f:27.0, g:50, u:'pz', ul:'1 fetta ≈ 50g'},
+  {n:'Pancetta / Bacon',     a:['pancetta','bacon'],                          cat:'Carne',     k:458,p:15.0,c:0.5,f:44.5, g:25, u:'pz', ul:'2 fette ≈ 25g'},
+  {n:'Salsiccia',            a:['salsiccia'],                                 cat:'Carne',     k:305,p:13.0,c:2.0,f:27.0, g:80, u:'pz', ul:'1 salsiccia ≈ 80g'},
+  {n:'Wurstel',              a:['wurstel','hot dog'],                         cat:'Carne',     k:257,p:13.5,c:2.5,f:22.0, g:55, u:'pz', ul:'1 wurstel ≈ 55g'},
+  // ── PESCE ──
+  {n:'Tonno al naturale',    a:['tonno','tonno naturale','tonno scatola'],    cat:'Pesce',     k:103,p:23.5,c:0.0,f:0.8, g:80, u:'pz', ul:'1 scatoletta ≈ 80g'},
+  {n:"Tonno sott'olio",      a:['tonno olio'],                                cat:'Pesce',     k:185,p:22.0,c:0.0,f:10.5, g:80, u:'pz', ul:'1 scatoletta ≈ 80g'},
+  {n:'Salmone',              a:['salmone'],                                   cat:'Pesce',     k:208,p:20.4,c:0.0,f:13.4, portions:[{label:'filetto piccolo (120g)',g:120},{label:'filetto grande (180g)',g:180}]},
+  {n:'Salmone affumicato',   a:['salmone affumicato'],                        cat:'Pesce',     k:172,p:18.3,c:0.0,f:11.0, g:100,u:'pz',ul:'1 confezione ≈ 100g'},
+  {n:'Merluzzo',             a:['merluzzo','baccala'],                        cat:'Pesce',     k:82, p:18.0,c:0.0,f:0.7, portions:[{label:'filetto (150g)',g:150}]},
+  {n:'Gamberetti',           a:['gamberi','gamberetti'],                      cat:'Pesce',     k:85, p:18.0,c:0.0,f:0.9, portions:[{label:'porzione (150g)',g:150}]},
+  {n:'Sgombro',              a:['sgombro'],                                   cat:'Pesce',     k:205,p:19.0,c:0.0,f:13.9, portions:[{label:'filetto (120g)',g:120}]},
+  {n:'Orata',                a:['orata'],                                     cat:'Pesce',     k:96, p:18.5,c:0.0,f:2.5, portions:[{label:'orata media (300g)',g:300}]},
+  {n:'Branzino',             a:['branzino','spigola'],                        cat:'Pesce',     k:97, p:18.7,c:0.0,f:2.5, portions:[{label:'branzino medio (300g)',g:300}]},
+  {n:'Polpo',                a:['polpo'],                                     cat:'Pesce',     k:82, p:14.9,c:2.2,f:1.0, portions:[{label:'porzione (150g)',g:150}]},
+  {n:'Calamari',             a:['calamari','calamaro'],                       cat:'Pesce',     k:92, p:15.6,c:3.1,f:1.4, portions:[{label:'porzione (150g)',g:150}]},
+  {n:'Cozze',                a:['cozze'],                                     cat:'Pesce',     k:86, p:11.9,c:3.7,f:2.2, portions:[{label:'porzione (200g)',g:200}]},
+  {n:'Vongole',              a:['vongole'],                                   cat:'Pesce',     k:48, p:10.2,c:0.0,f:0.6, portions:[{label:'porzione (200g)',g:200}]},
+  {n:'Acciughe',             a:['acciughe','alici','alice'],                  cat:'Pesce',     k:131,p:20.0,c:0.0,f:5.7, g:5, u:'pz', ul:'1 acciuga ≈ 5g'},
+  // ── UOVA ──
+  {n:'Uovo intero (S)',      a:['uovo piccolo'],                              cat:'Uova',      k:143,p:12.6,c:0.6,f:9.5, g:45, u:'pz', ul:'1 uovo S = 64 kcal'},
+  {n:'Uovo intero (M)',      a:['uovo','uova','egg'],                         cat:'Uova',      k:143,p:12.6,c:0.6,f:9.5, g:55, u:'pz', ul:'1 uovo M = 79 kcal'},
+  {n:'Uovo intero (L)',      a:['uovo grande','uova l','uovo l'],             cat:'Uova',      k:143,p:12.6,c:0.6,f:9.5, g:65, u:'pz', ul:'1 uovo L = 93 kcal'},
+  {n:'Albume',               a:['albume','albumi'],                           cat:'Uova',      k:52, p:10.9,c:0.7,f:0.2, g:33, u:'pz', ul:'1 albume ≈ 17 kcal'},
+  {n:'Tuorlo',               a:['tuorlo','tuorli'],                           cat:'Uova',      k:358,p:16.1,c:0.6,f:31.9,g:18, u:'pz', ul:'1 tuorlo ≈ 64 kcal'},
+  // ── LATTICINI ──
+  {n:'Latte intero',         a:['latte'],                                     cat:'Latticini', k:61, p:3.2,c:4.8,f:3.3, portions:[{label:'bicchiere (200ml)',g:200},{label:'tazza (250ml)',g:250}]},
+  {n:'Latte scremato',       a:['latte scremato'],                            cat:'Latticini', k:35, p:3.4,c:5.0,f:0.2, portions:[{label:'bicchiere (200ml)',g:200}]},
+  {n:'Yogurt greco 0%',      a:['yogurt greco','yogurt 0','skyr'],            cat:'Latticini', k:57, p:10.0,c:3.6,f:0.2, g:150,u:'pz',ul:'1 vasetto ≈ 150g'},
+  {n:'Yogurt greco intero',  a:['yogurt'],                                    cat:'Latticini', k:97, p:9.0,c:3.8,f:5.0, g:125,u:'pz',ul:'1 vasetto ≈ 125g'},
+  {n:'Mozzarella',           a:['mozzarella'],                                cat:'Latticini', k:253,p:18.0,c:2.2,f:19.0, g:125,u:'pz',ul:'1 pallina ≈ 125g'},
+  {n:'Mozzarella di bufala', a:['bufala'],                                    cat:'Latticini', k:270,p:18.9,c:2.0,f:21.0, g:125,u:'pz',ul:'1 pallina ≈ 125g'},
+  {n:'Ricotta vaccina',      a:['ricotta'],                                   cat:'Latticini', k:146,p:10.5,c:3.5,f:10.0, portions:[{label:'vasetto (250g)',g:250},{label:'porzione (100g)',g:100}]},
+  {n:'Parmigiano Reggiano',  a:['parmigiano','grana'],                        cat:'Latticini', k:392,p:33.0,c:0.0,f:28.4, g:10, u:'pz', ul:'1 cucchiaio ≈ 10g'},
+  {n:'Pecorino',             a:['pecorino'],                                  cat:'Latticini', k:387,p:25.5,c:2.2,f:31.0, g:30, u:'pz', ul:'1 fetta ≈ 30g'},
+  {n:'Scamorza',             a:['scamorza'],                                  cat:'Latticini', k:334,p:27.0,c:1.5,f:24.5, portions:[{label:'intera (250g)',g:250}]},
+  {n:'Fiocchi di latte',     a:['fiocchi latte','cottage'],                   cat:'Latticini', k:85, p:11.5,c:3.0,f:2.8, portions:[{label:'vasetto (200g)',g:200}]},
+  {n:'Burro',                a:['burro'],                                     cat:'Latticini', k:717,p:0.9,c:0.1,f:81.1, g:10, u:'pz', ul:'1 noce ≈ 10g'},
+  {n:'Panna fresca',         a:['panna'],                                     cat:'Latticini', k:292,p:2.5,c:3.7,f:30.0, portions:[{label:'cucchiaio (15ml)',g:15}]},
+  {n:'Whey Protein',         a:['whey','proteina','protein'],                 cat:'Integratori',k:380,p:75.0,c:7.5,f:5.0, g:30, u:'pz', ul:'1 misurino ≈ 30g'},
+  // ── LEGUMI ──
+  {n:'Ceci cotti',           a:['ceci'],                                      cat:'Legumi',    k:164,p:8.9,c:27.0,f:2.6, portions:[{label:'porzione (200g)',g:200}]},
+  {n:'Lenticchie cotte',     a:['lenticchie'],                               cat:'Legumi',    k:116,p:9.0,c:20.0,f:0.4, portions:[{label:'porzione (200g)',g:200}]},
+  {n:'Fagioli cannellini',   a:['fagioli'],                                   cat:'Legumi',    k:93, p:5.9,c:16.7,f:0.3, portions:[{label:'porzione (200g)',g:200}]},
+  {n:'Edamame',              a:['edamame'],                                   cat:'Legumi',    k:121,p:11.9,c:8.9,f:5.2, portions:[{label:'porzione (150g)',g:150}]},
+  {n:'Tofu',                 a:['tofu'],                                      cat:'Legumi',    k:76, p:8.0,c:1.9,f:4.2, portions:[{label:'panetto (400g)',g:400},{label:'porzione (150g)',g:150}]},
+  {n:'Tempeh',               a:['tempeh'],                                    cat:'Legumi',    k:193,p:19.0,c:9.4,f:10.8, portions:[{label:'porzione (100g)',g:100}]},
+  {n:'Piselli',              a:['piselli'],                                   cat:'Legumi',    k:81, p:5.4,c:14.5,f:0.4, portions:[{label:'porzione (150g)',g:150}]},
+  // ── VERDURE ──
+  {n:'Broccoli',             a:['broccoli'],                                  cat:'Verdure',   k:34, p:2.8,c:7.0,f:0.4, portions:[{label:'testa piccola (300g)',g:300},{label:'porzione (200g)',g:200}]},
+  {n:'Spinaci freschi',      a:['spinaci'],                                   cat:'Verdure',   k:23, p:2.9,c:3.6,f:0.4, portions:[{label:'busta (300g)',g:300},{label:'porzione (100g)',g:100}]},
+  {n:'Zucchina',             a:['zucchine','zucchina'],                       cat:'Verdure',   k:17, p:1.2,c:3.1,f:0.3, g:150,u:'pz',ul:'1 zucchina ≈ 150g'},
+  {n:'Pomodoro',             a:['pomodori','pomodoro'],                       cat:'Verdure',   k:18, p:0.9,c:3.9,f:0.2, g:120,u:'pz',ul:'1 pomodoro ≈ 120g'},
+  {n:'Pomodorini',           a:['pomodorini','ciliegino'],                    cat:'Verdure',   k:18, p:0.9,c:3.9,f:0.2, g:15, u:'pz', ul:'1 pomodorino ≈ 15g'},
+  {n:'Carota',               a:['carote','carota'],                           cat:'Verdure',   k:41, p:0.9,c:9.6,f:0.2, g:100,u:'pz',ul:'1 carota media ≈ 100g'},
+  {n:'Peperone',             a:['peperoni','peperone'],                       cat:'Verdure',   k:31, p:1.0,c:6.0,f:0.3, g:160,u:'pz',ul:'1 peperone ≈ 160g'},
+  {n:'Asparago',             a:['asparagi','asparago'],                       cat:'Verdure',   k:20, p:2.2,c:3.7,f:0.1, g:20, u:'pz', ul:'1 asparago ≈ 20g'},
+  {n:'Cavolfiore',           a:['cavolfiore'],                                cat:'Verdure',   k:25, p:1.9,c:5.0,f:0.3, portions:[{label:'testa (600g)',g:600},{label:'porzione (200g)',g:200}]},
+  {n:'Cavolo nero / Kale',   a:['cavolo nero','kale'],                        cat:'Verdure',   k:35, p:3.3,c:4.4,f:0.7, portions:[{label:'porzione (100g)',g:100}]},
+  {n:'Insalata / Lattuga',   a:['insalata','lattuga','rucola','misticanza'],  cat:'Verdure',   k:15, p:1.3,c:2.9,f:0.2, portions:[{label:'ciotola (80g)',g:80}]},
+  {n:'Cetriolo',             a:['cetriolo','cetrioli'],                       cat:'Verdure',   k:16, p:0.7,c:3.6,f:0.1, g:200,u:'pz',ul:'1 cetriolo ≈ 200g'},
+  {n:'Melanzana',            a:['melanzana','melanzane'],                     cat:'Verdure',   k:25, p:1.0,c:5.7,f:0.2, g:350,u:'pz',ul:'1 melanzana ≈ 350g'},
+  {n:'Fungo champignon',     a:['funghi','champignon'],                       cat:'Verdure',   k:22, p:3.1,c:3.3,f:0.3, g:20, u:'pz', ul:'1 fungo ≈ 20g'},
+  {n:'Cipolla',              a:['cipolla','cipolle'],                         cat:'Verdure',   k:40, p:1.1,c:9.3,f:0.1, g:120,u:'pz',ul:'1 cipolla ≈ 120g'},
+  {n:'Costa di sedano',      a:['sedano'],                                    cat:'Verdure',   k:14, p:0.7,c:3.0,f:0.1, g:50, u:'pz', ul:'1 costa ≈ 50g'},
+  {n:'Carciofo',             a:['carciofi','carciofo'],                       cat:'Verdure',   k:47, p:3.3,c:10.5,f:0.2, g:200,u:'pz',ul:'1 carciofo ≈ 200g'},
+  {n:'Finocchio',            a:['finocchio'],                                 cat:'Verdure',   k:31, p:1.2,c:7.3,f:0.2, g:300,u:'pz',ul:'1 finocchio ≈ 300g'},
+  {n:'Mais dolce',           a:['mais','corn'],                               cat:'Verdure',   k:86, p:3.2,c:19.0,f:1.2, g:200,u:'pz',ul:'1 pannocchia ≈ 200g'},
+  {n:'Passata di pomodoro',  a:['passata','salsa pomodoro','sugo'],           cat:'Verdure',   k:29, p:1.4,c:5.8,f:0.2, portions:[{label:'cucchiaio (80g)',g:80},{label:'bottiglia (700g)',g:700}]},
+  {n:'Aglio',                a:['aglio'],                                     cat:'Verdure',   k:149,p:6.4,c:33.1,f:0.5, g:5, u:'pz', ul:'1 spicchio ≈ 5g'},
+  // ── FRUTTA ──
+  {n:'Mela',                 a:['mela','mele'],                               cat:'Frutta',    k:52, p:0.3,c:13.8,f:0.2, g:170,u:'pz',ul:'1 mela media ≈ 170g · 88 kcal'},
+  {n:'Banana',               a:['banana','banane'],                           cat:'Frutta',    k:89, p:1.1,c:22.8,f:0.3, g:120,u:'pz',ul:'1 banana sbucciata ≈ 120g · 107 kcal'},
+  {n:'Arancia',              a:['arancia','arance'],                          cat:'Frutta',    k:47, p:0.9,c:11.8,f:0.1, g:200,u:'pz',ul:'1 arancia ≈ 200g · 94 kcal'},
+  {n:'Mandarino',            a:['mandarino','mandarini','clementina'],        cat:'Frutta',    k:53, p:0.7,c:13.3,f:0.3, g:80, u:'pz', ul:'1 mandarino ≈ 80g · 42 kcal'},
+  {n:'Kiwi',                 a:['kiwi'],                                      cat:'Frutta',    k:61, p:1.1,c:14.7,f:0.5, g:85, u:'pz', ul:'1 kiwi sbucciato ≈ 85g · 52 kcal'},
+  {n:'Pera',                 a:['pera','pere'],                               cat:'Frutta',    k:57, p:0.4,c:15.2,f:0.1, g:180,u:'pz',ul:'1 pera media ≈ 180g · 103 kcal'},
+  {n:'Avocado',              a:['avocado'],                                   cat:'Frutta',    k:160,p:2.0,c:8.5,f:14.7, g:150,u:'pz',ul:'1 avocado (polpa) ≈ 150g · 240 kcal'},
+  {n:'Pesca / Nettarina',    a:['pesca','pesche','nettarina'],                cat:'Frutta',    k:39, p:0.9,c:9.5,f:0.3, g:150,u:'pz',ul:'1 pesca media ≈ 150g · 59 kcal'},
+  {n:'Fragole',              a:['fragole','fragola'],                         cat:'Frutta',    k:32, p:0.7,c:7.7,f:0.3, portions:[{label:'vaschetta (400g)',g:400},{label:'ciotola (200g)',g:200}]},
+  {n:'Mirtilli',             a:['mirtilli','mirtillo'],                       cat:'Frutta',    k:57, p:0.7,c:14.5,f:0.3, portions:[{label:'vaschetta (125g)',g:125},{label:'manciata (80g)',g:80}]},
+  {n:'Uva',                  a:['uva'],                                       cat:'Frutta',    k:69, p:0.6,c:18.1,f:0.2, portions:[{label:'grappolo piccolo (150g)',g:150}]},
+  {n:'Anguria',              a:['anguria','cocomero'],                        cat:'Frutta',    k:30, p:0.6,c:7.6,f:0.2, portions:[{label:'fetta media (300g)',g:300}]},
+  {n:'Melone',               a:['melone'],                                    cat:'Frutta',    k:34, p:0.8,c:8.2,f:0.1, portions:[{label:'fetta (200g)',g:200}]},
+  {n:'Ananas',               a:['ananas'],                                    cat:'Frutta',    k:50, p:0.5,c:13.1,f:0.1, portions:[{label:'fetta (120g)',g:120}]},
+  {n:'Mango',                a:['mango'],                                     cat:'Frutta',    k:60, p:0.8,c:15.0,f:0.4, g:200,u:'pz',ul:'1 mango (polpa) ≈ 200g · 120 kcal'},
+  {n:'Albicocca',            a:['albicocca','albicocche'],                    cat:'Frutta',    k:48, p:1.4,c:11.1,f:0.4, g:50, u:'pz', ul:'1 albicocca ≈ 50g · 24 kcal'},
+  {n:'Ciliegia',             a:['ciliegie','ciliegia'],                       cat:'Frutta',    k:63, p:1.1,c:16.0,f:0.2, g:8,  u:'pz', ul:'1 ciliegia ≈ 8g · 5 kcal'},
+  {n:'Prugna',               a:['prugna','prugne','susina'],                  cat:'Frutta',    k:46, p:0.7,c:11.4,f:0.3, g:70, u:'pz', ul:'1 prugna ≈ 70g · 32 kcal'},
+  {n:'Limone',               a:['limone','limoni'],                           cat:'Frutta',    k:29, p:1.1,c:9.3,f:0.3, g:120,u:'pz',ul:'1 limone ≈ 120g · 35 kcal'},
+  {n:'Fico fresco',          a:['fico','fichi'],                              cat:'Frutta',    k:74, p:0.7,c:19.2,f:0.3, g:60, u:'pz', ul:'1 fico ≈ 60g · 44 kcal'},
+  {n:'Dattero',              a:['datteri','dattero'],                         cat:'Frutta',    k:282,p:2.5,c:75.0,f:0.4, g:8,  u:'pz', ul:'1 dattero ≈ 8g · 23 kcal'},
+  {n:'Melograno',            a:['melograno'],                                 cat:'Frutta',    k:83, p:1.7,c:18.7,f:1.2, portions:[{label:'chicchi (100g)',g:100}]},
+  // ── GRASSI & FRUTTA SECCA ──
+  {n:'Olio EVO',             a:['olio','olio evo','evo','olio oliva'],        cat:'Grassi',    k:884,p:0.0,c:0.0,f:100.0, g:10, u:'pz', ul:'1 cucchiaio ≈ 10ml · 88 kcal'},
+  {n:'Olio di cocco',        a:['olio cocco'],                                cat:'Grassi',    k:892,p:0.0,c:0.0,f:99.1, g:10, u:'pz', ul:'1 cucchiaio ≈ 10ml'},
+  {n:'Mandorla',             a:['mandorle','mandorla'],                       cat:'Grassi',    k:579,p:21.2,c:21.7,f:49.9, g:2, u:'pz', ul:'1 mandorla ≈ 2g · 12 kcal'},
+  {n:'Noce',                 a:['noci','noce'],                               cat:'Grassi',    k:654,p:15.2,c:13.7,f:65.2, g:6, u:'pz', ul:'1 noce sgusciata ≈ 6g · 39 kcal'},
+  {n:'Anacardio',            a:['anacardi','anacardio'],                      cat:'Grassi',    k:553,p:18.2,c:30.2,f:43.9, g:3, u:'pz', ul:'1 anacardio ≈ 3g · 17 kcal'},
+  {n:'Arachidi',             a:['arachidi'],                                  cat:'Grassi',    k:567,p:25.8,c:16.1,f:49.2, portions:[{label:'manciata (30g)',g:30}]},
+  {n:'Pistacchio',           a:['pistacchi','pistacchio'],                    cat:'Grassi',    k:562,p:20.2,c:27.7,f:45.3, g:1, u:'pz', ul:'1 pistacchio sgusciato ≈ 1g'},
+  {n:'Nocciola',             a:['nocciole','nocciola'],                       cat:'Grassi',    k:628,p:15.0,c:16.7,f:60.8, g:2, u:'pz', ul:'1 nocciola ≈ 2g · 13 kcal'},
+  {n:'Burro di arachidi',    a:['burro arachidi','peanut butter'],            cat:'Grassi',    k:588,p:25.1,c:20.1,f:50.4, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g · 88 kcal'},
+  {n:'Burro di mandorle',    a:['burro mandorle'],                            cat:'Grassi',    k:614,p:21.0,c:19.0,f:55.0, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g'},
+  {n:'Tahini',               a:['tahini'],                                    cat:'Grassi',    k:595,p:17.0,c:21.2,f:53.8, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g'},
+  {n:'Semi di chia',         a:['chia','semi chia'],                          cat:'Grassi',    k:486,p:16.5,c:42.1,f:30.7, g:10, u:'pz', ul:'1 cucchiaio ≈ 10g'},
+  {n:'Semi di lino',         a:['lino','semi lino'],                          cat:'Grassi',    k:534,p:18.3,c:28.9,f:42.2, g:10, u:'pz', ul:'1 cucchiaio ≈ 10g'},
+  {n:'Semi di zucca',        a:['zucca','semi zucca'],                        cat:'Grassi',    k:559,p:30.2,c:10.7,f:49.1, portions:[{label:'manciata (30g)',g:30}]},
+  {n:'Semi di girasole',     a:['girasole','semi girasole'],                  cat:'Grassi',    k:584,p:20.8,c:20.0,f:51.5, portions:[{label:'manciata (30g)',g:30}]},
+  // ── TUBERI ──
+  {n:'Patate',               a:['patate','patata'],                           cat:'Tuberi',    k:77, p:2.0,c:17.5,f:0.1, portions:[{label:'patata media (150g)',g:150},{label:'patata grande (250g)',g:250}]},
+  {n:'Patate dolci',         a:['patata dolce','patate dolci','sweet potato'],cat:'Tuberi',    k:86, p:1.6,c:20.1,f:0.1, portions:[{label:'patata dolce media (200g)',g:200}]},
+  // ── DOLCI & SNACK ──
+  {n:'Cioccolato fondente',  a:['cioccolato','cioccolato fondente'],          cat:'Dolci',     k:598,p:7.8,c:45.9,f:42.6, g:10, u:'pz', ul:'1 quadretto ≈ 10g · 60 kcal'},
+  {n:'Cioccolato al latte',  a:['cioccolato latte'],                          cat:'Dolci',     k:535,p:7.5,c:59.4,f:29.7, g:10, u:'pz', ul:'1 quadretto ≈ 10g'},
+  {n:'Miele',                a:['miele'],                                     cat:'Dolci',     k:304,p:0.3,c:82.4,f:0.0, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g · 46 kcal'},
+  {n:'Nutella',              a:['nutella'],                                   cat:'Dolci',     k:539,p:6.3,c:57.5,f:30.9, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g · 81 kcal'},
+  {n:'Biscotto secco',       a:['biscotti','biscotto'],                       cat:'Dolci',     k:452,p:7.5,c:68.0,f:16.5, g:8, u:'pz', ul:'1 biscotto ≈ 8g · 36 kcal'},
+  {n:'Marmellata',           a:['marmellata','confettura'],                   cat:'Dolci',     k:250,p:0.5,c:65.0,f:0.0, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g · 38 kcal'},
+  {n:'Gelato (cono medio)',  a:['gelato'],                                    cat:'Dolci',     k:207,p:3.5,c:24.5,f:11.0, g:150,u:'pz',ul:'1 cono medio ≈ 150g · 311 kcal'},
+  {n:'Barretta proteica',    a:['barretta','barretta proteica','protein bar'],cat:'Dolci',     k:360,p:25.0,c:35.0,f:10.0, g:60, u:'pz', ul:'1 barretta ≈ 60g · 216 kcal'},
+  {n:'Cornetto / Brioche',   a:['cornetto','brioche'],                        cat:'Dolci',     k:400,p:8.0,c:52.0,f:18.0, g:70, u:'pz', ul:'1 cornetto ≈ 70g · 280 kcal'},
+  {n:'Merendina',            a:['merendina','kinder'],                        cat:'Dolci',     k:450,p:7.5,c:55.0,f:22.0, g:28, u:'pz', ul:'1 merendina ≈ 28g · 126 kcal'},
+  {n:'Patatine chips',       a:['patatine','chips'],                          cat:'Dolci',     k:536,p:7.0,c:53.0,f:34.0, g:25, u:'pz', ul:'1 confezione small ≈ 25g'},
+  {n:'Croissant sfogliato',  a:['croissant'],                                 cat:'Dolci',     k:406,p:8.3,c:45.0,f:22.0, g:80, u:'pz', ul:'1 croissant ≈ 80g'},
+  {n:'Fetta di torta',       a:['torta','crostata'],                          cat:'Dolci',     k:380,p:5.0,c:52.0,f:17.0, g:100,u:'pz',ul:'1 fetta ≈ 100g · 380 kcal'},
+  // ── BEVANDE ──
+  {n:'Latte di soia',        a:['latte soia','soia'],                         cat:'Bevande',   k:33, p:3.0,c:2.6,f:1.5, portions:[{label:'bicchiere (250ml)',g:250}]},
+  {n:'Latte di avena',       a:['latte avena'],                               cat:'Bevande',   k:47, p:1.0,c:9.0,f:1.5, portions:[{label:'bicchiere (250ml)',g:250}]},
+  {n:'Latte di mandorla',    a:['latte mandorla'],                            cat:'Bevande',   k:24, p:1.0,c:3.2,f:1.1, portions:[{label:'bicchiere (250ml)',g:250}]},
+  {n:'Succo di arancia',     a:['succo arancia','succo'],                     cat:'Bevande',   k:45, p:0.7,c:10.5,f:0.2, portions:[{label:'bicchiere (200ml)',g:200}]},
+  {n:'Caffe espresso',       a:['caffe','espresso','caffè'],                  cat:'Bevande',   k:2,  p:0.1,c:0.0,f:0.0, g:30, u:'pz', ul:'1 tazzina ≈ 30ml'},
+  {n:'Birra media',          a:['birra'],                                     cat:'Bevande',   k:43, p:0.5,c:4.3,f:0.0, g:330,u:'pz',ul:'1 lattina 330ml · 142 kcal'},
+  {n:'Vino rosso',           a:['vino rosso','vino'],                         cat:'Bevande',   k:85, p:0.1,c:2.6,f:0.0, g:125,u:'pz',ul:'1 calice ≈ 125ml · 106 kcal'},
+  {n:'Vino bianco',          a:['vino bianco'],                               cat:'Bevande',   k:77, p:0.1,c:1.1,f:0.0, g:125,u:'pz',ul:'1 calice ≈ 125ml · 96 kcal'},
+  {n:'Acqua di cocco',       a:['acqua cocco'],                               cat:'Bevande',   k:19, p:0.7,c:3.7,f:0.2, portions:[{label:'lattina (330ml)',g:330}]},
+  // ── CONDIMENTI ──
+  {n:'Olio EVO (cucchiaino)',a:['condimento olio','cucchiaino olio'],         cat:'Condimenti',k:884,p:0.0,c:0.0,f:100.0, g:5, u:'pz', ul:'1 cucchiaino ≈ 5ml · 44 kcal'},
+  {n:'Salsa di soia',        a:['salsa soia','tamari'],                       cat:'Condimenti',k:53, p:8.1,c:4.9,f:0.6, g:15, u:'pz', ul:'1 cucchiaio ≈ 15ml'},
+  {n:'Ketchup',              a:['ketchup'],                                   cat:'Condimenti',k:101,p:1.4,c:25.9,f:0.1, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g'},
+  {n:'Maionese',             a:['maionese'],                                  cat:'Condimenti',k:680,p:1.1,c:4.7,f:74.9, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g · 102 kcal'},
+  {n:'Pesto alla genovese',  a:['pesto'],                                     cat:'Condimenti',k:454,p:6.0,c:4.0,f:46.0, g:30, u:'pz', ul:'1 cucchiaio ≈ 30g · 136 kcal'},
+  {n:'Aceto balsamico',      a:['aceto balsamico','aceto'],                   cat:'Condimenti',k:88, p:0.5,c:17.0,f:0.0, g:10, u:'pz', ul:'1 cucchiaio ≈ 10ml'},
+  {n:'Salsa BBQ',            a:['salsa bbq','bbq'],                           cat:'Condimenti',k:172,p:1.4,c:41.0,f:0.3, g:15, u:'pz', ul:'1 cucchiaio ≈ 15g'},
+];
+DB_BUILTIN.forEach(f=>{f._k=[f.n.toLowerCase(),...(f.a||[]).map(x=>x.toLowerCase())];});
+
+const SUGGESTIONS={
+  'Colazione':[
+    {emoji:'🥣',name:'Overnight Oats Proteico',kcal:420,p:32,c:52,f:9,desc:'100g avena, yogurt greco, banana, semi chia. Prep sera prima.',ing:'avena 100g, yogurt greco 150g, banana 1, semi chia 10g'},
+    {emoji:'🍳',name:'Scrambled Eggs + Toast',kcal:390,p:28,c:30,f:18,desc:'3 uova, pane integrale, burro. Colazione proteica classica.',ing:'uova 3, pane integrale 70g, burro 5g'},
+    {emoji:'🫐',name:'Frullato Green Proteico',kcal:350,p:35,c:38,f:5,desc:'Whey, yogurt greco, spinaci, banana.',ing:'whey 30g, yogurt greco 150g, spinaci 50g, banana 1'},
+  ],
+  'Pranzo':[
+    {emoji:'🍝',name:'Pasta al Tonno',kcal:520,p:38,c:68,f:8,desc:'80g pasta secca, tonno al naturale, passata, olio.',ing:'pasta secca 80g, tonno naturale 150g, passata 80g, olio 10g'},
+    {emoji:'🍗',name:'Riso Pollo e Broccoli',kcal:480,p:42,c:52,f:8,desc:'Il classico del lean bulk. Bilanciato e semplice.',ing:'riso cotto 180g, pollo 180g, broccoli 150g, olio 10g'},
+    {emoji:'🐟',name:'Salmone con Quinoa',kcal:510,p:38,c:38,f:20,desc:'Salmone al forno, quinoa, zucchine grigliate.',ing:'salmone 150g, quinoa cotta 150g, zucchine 120g, olio 8g'},
+  ],
+  'Cena':[
+    {emoji:'🥩',name:'Bistecca + Patate Dolci',kcal:490,p:42,c:36,f:18,desc:'Bistecca, patate dolci al forno, spinaci saltati.',ing:'bistecca 200g, patate dolci 200g, spinaci 100g, olio 8g'},
+    {emoji:'🦐',name:'Gamberetti e Verdure',kcal:310,p:34,c:18,f:10,desc:'Gamberetti saltati, peperoni, zucchine.',ing:'gamberetti 200g, peperoni 100g, zucchine 100g, olio 12g'},
+  ],
+  'Snack':[
+    {emoji:'🧀',name:'Ricotta + Noci',kcal:260,p:14,c:6,f:20,desc:'150g ricotta, 20g noci. Grassi sani tra i pasti.',ing:'ricotta vaccina 150g, noci 20g'},
+    {emoji:'🍌',name:'Banana + Burro Arachidi',kcal:270,p:7,c:38,f:10,desc:'Carb + grassi. Ideale pre-workout.',ing:'banana 1, burro arachidi 20g'},
+    {emoji:'🥤',name:'Shake Post-Workout',kcal:230,p:30,c:22,f:2,desc:'Whey, latte scremato, banana.',ing:'whey 30g, latte scremato 200g, banana 1'},
+  ],
+};
+
+
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const SK='nt7_s', HK='nt7_h', PK='nt7_p', CK='nt7_c', AK='nt7_ak', TK='nt7_t';
+let state={meals:[],date:''}, hist={}, presets=[], customDB=[], dbFilt='all';
+let viewingDate=''; // empty = today, or a past date key
+let camImageB64=null, camPendingMeal=null;
+
+// Targets (overridable via settings)
+let T={k:2325,p:145,c:290,f:65};
+const RC=314.2; // 2π×50
+
+function todayKey(){
+  const d=new Date();
+  return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function pad(n){return String(n).padStart(2,'0');}
+function getTime(){const d=new Date();return`${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function isViewingToday(){return !viewingDate || viewingDate===todayKey();}
+function getViewState(){
+  if(isViewingToday()) return state;
+  return hist[viewingDate]||{meals:[],date:viewingDate};
+}
+
+function getAllDB(){
+  const all=[...DB_BUILTIN];
+  customDB.forEach(f=>{if(!all.find(x=>x.n.toLowerCase()===f.n.toLowerCase())) all.push(f);});
+  all.forEach(f=>{if(!f._k) f._k=[f.n.toLowerCase(),...(f.a||[]).map(x=>x.toLowerCase())];});
+  return all;
+}
+
+function save(){
+  const today=todayKey();
+  state.date=today;
+  hist[today]=JSON.parse(JSON.stringify(state));
+  try{
+    localStorage.setItem(SK,JSON.stringify(state));
+    localStorage.setItem(HK,JSON.stringify(hist));
+    localStorage.setItem(PK,JSON.stringify(presets));
+    localStorage.setItem(CK,JSON.stringify(customDB));
+  }catch(e){}
+}
+
+function load(){
+  try{
+    const h=localStorage.getItem(HK),p=localStorage.getItem(PK),c=localStorage.getItem(CK),t=localStorage.getItem(TK);
+    if(h) hist=JSON.parse(h);
+    if(p) presets=JSON.parse(p);
+    if(c) customDB=JSON.parse(c);
+    if(t){ const tp=JSON.parse(t); T={...T,...tp}; }
+    const today=todayKey();
+    if(hist[today]&&hist[today].date===today){
+      state=JSON.parse(JSON.stringify(hist[today]));
+    } else {
+      state={meals:[],date:today};
+    }
+    if(!state.meals) state.meals=[];
+  }catch(e){state={meals:[],date:todayKey()};hist={};presets=[];customDB=[];}
+}
+
+// ══════════════════════════════════════════════════════════════
+// FOOD LOOKUP
+// ══════════════════════════════════════════════════════════════
+function findFood(q){
+  q=(q||'').toLowerCase().trim(); if(!q) return null;
+  const all=getAllDB();
+  for(const f of all) for(const k of f._k) if(k===q) return f;
+  for(const f of all) for(const k of f._k) if(k.startsWith(q)||q.startsWith(k)) return f;
+  const words=q.split(/\s+/).filter(w=>w.length>2);
+  if(words.length) for(const f of all) for(const k of f._k) if(words.every(w=>k.includes(w))) return f;
+  for(const f of all) for(const k of f._k) for(const w of words) if(w.length>3&&(k.includes(w)||w.includes(k.split(' ')[0]))) return f;
+  return null;
+}
+
+// ══════════════════════════════════════════════════════════════
+// PARSER
+// ══════════════════════════════════════════════════════════════
+function parseItem(item){
+  item=item.trim();
+  const m=item.match(/(\d+[\.,]?\d*)\s*(g|gr|grammi|ml|cl|dl|kg|pz|pezzi|pezzo|fetta|fette|cucchiaio|cucchiai|cucchiaino|cucchiaini|tazza|tazze)?(?:\b|$)/i);
+  let grams=100,uw='g',qty=0,fs=item;
+  if(m&&m[1]){
+    qty=parseFloat(m[1].replace(',','.'));
+    uw=(m[2]||'g').toLowerCase();
+    fs=(item.slice(0,m.index)+item.slice(m.index+m[0].length)).replace(/^[\s\-–—didie]+|[\s\-–—]+$/g,'').trim();
+    if(!fs) fs=item.replace(/\d[\d.,]*/g,'').trim();
+    if(uw==='kg') grams=qty*1000;
+    else if(uw==='dl') grams=qty*100;
+    else if(uw==='cl') grams=qty*10;
+    else if(['cucchiaio','cucchiai'].includes(uw)) grams=qty*15;
+    else if(['cucchiaino','cucchiaini'].includes(uw)) grams=qty*5;
+    else if(['tazza','tazze'].includes(uw)) grams=qty*240;
+    else grams=qty;
+  }
+  const food=findFood(fs)||findFood(item.replace(/[\d.,]+\s*\w*/g,'').trim())||findFood(item);
+  if(!food) return null;
+  if(['pz','pezzi','pezzo'].includes(uw)&&food.g) grams=qty*food.g;
+  else if(!m){const lm=item.match(/^(\d+)\s/);if(lm&&food.g) grams=parseInt(lm[1])*food.g;}
+  const fc=grams/100;
+  return{name:`${food.n} (${Math.round(grams)}g)`,kcal:Math.round(food.k*fc),pro:+(food.p*fc).toFixed(1),carb:+(food.c*fc).toFixed(1),fat:+(food.f*fc).toFixed(1),time:getTime()};
+}
+function parseInput(raw){
+  const ok=[],bad=[];
+  for(const p of raw.split(/[,;]/).map(s=>s.trim()).filter(Boolean)){const r=parseItem(p);if(r)ok.push(r);else bad.push(p);}
+  return{ok,bad};
+}
+
+// ══════════════════════════════════════════════════════════════
+// TOTALS & COMPLIANCE
+// ══════════════════════════════════════════════════════════════
+function totals(meals){
+  return(meals||getViewState().meals).reduce((a,m)=>({k:a.k+(m.kcal||0),p:a.p+(m.pro||0),c:a.c+(m.carb||0),f:a.f+(m.fat||0)}),{k:0,p:0,c:0,f:0});
+}
+function pct(v,t){return Math.min(100,Math.round(v/t*100));}
+function compliance(t){
+  return Math.round([
+    Math.max(0,100-Math.abs(t.k-T.k)/T.k*100),
+    Math.max(0,100-Math.abs(t.p-T.p)/T.p*100),
+    Math.max(0,100-Math.abs(t.c-T.c)/T.c*100),
+    Math.max(0,100-Math.abs(t.f-T.f)/T.f*100),
+  ].reduce((a,b)=>a+b)/4);
+}
+
+// ══════════════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════════════
+function goTab(name,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bn-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  const bnEl=document.getElementById('bn-'+name);
+  if(bnEl) bnEl.classList.add('active');
+  if(name==='statistiche') renderStats();
+  if(name==='pasti') renderPasti();
+  if(name==='database') renderDB();
+}
+
+// ══════════════════════════════════════════════════════════════
+// DAY NAVIGATION
+// ══════════════════════════════════════════════════════════════
+function changeDay(delta){
+  const today=todayKey();
+  const base=viewingDate||today;
+  const d=new Date(base+'T12:00:00');
+  d.setDate(d.getDate()+delta);
+  const newKey=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  if(newKey>today) return; // no future
+  viewingDate=newKey===today?'':newKey;
+  updateDayNav();
+  renderToday();
+}
+function goToToday(){
+  viewingDate='';
+  updateDayNav();
+  renderToday();
+}
+function updateDayNav(){
+  const today=todayKey();
+  const viewing=viewingDate||today;
+  const d=new Date(viewing+'T12:00:00');
+  const isToday=isViewingToday();
+  const label=isToday?'Oggi':d.toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+  const lbl=g('dateNavLabel');
+  lbl.textContent=label;
+  lbl.className='date-nav-label'+(isToday?'':' is-past');
+  g('nextDayBtn').disabled=isToday;
+  // Check if prev day exists in history or just go back
+  const prev=new Date(viewing+'T12:00:00'); prev.setDate(prev.getDate()-1);
+  const prevKey=`${prev.getFullYear()}-${pad(prev.getMonth()+1)}-${pad(prev.getDate())}`;
+  g('prevDayBtn').disabled=false;
+  // Past banner
+  const banner=g('pastBanner');
+  if(!isToday){
+    banner.classList.add('show');
+    g('pastBannerText').textContent=`Visualizzi ${d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}`;
+  } else {
+    banner.classList.remove('show');
+  }
+  // Log bar visibility: hide when viewing past
+  g('logBar').className=isToday?'log-bar':'log-bar hidden';
+  // Meal card title + reset btn
+  g('mealCardTitle').textContent=isToday?'Pasti di oggi':'Pasti del giorno';
+  g('resetDayBtn').style.display=isToday?'':'none';
+}
+
+// ══════════════════════════════════════════════════════════════
+// RENDER TODAY
+// ══════════════════════════════════════════════════════════════
+function renderToday(){
+  const vs=getViewState();
+  const t=totals(vs.meals), rem=Math.max(0,T.k-t.k), p=pct(t.k,T.k);
+  // Header subtitle — show current date
+  const _hd=g('hDate');
+  if(_hd){
+    const _dv=viewingDate?new Date(viewingDate+'T12:00:00'):new Date();
+    _hd.textContent=_dv.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+  }
+  g('hcK') && (g('hcK').textContent=Math.round(t.k));
+  g('hcP') && (g('hcP').textContent=Math.round(t.p)+'g');
+  g('hcR') && (g('hcR').textContent=Math.round(rem));
+  // Ring
+  g('ringNum').textContent=Math.round(t.k);
+  const ring=g('ringTrack');
+  ring.style.strokeDashoffset=RC-(RC*p/100);
+  ring.style.stroke=t.k>T.k?'var(--coral)':'var(--lime)';
+  ring.style.filter=t.k>T.k?'drop-shadow(0 0 7px rgba(255,107,74,.25))':'drop-shadow(0 0 7px rgba(200,255,87,.22))';
+  g('rlRem').textContent=fmt(Math.round(rem));
+  g('rlPct').textContent=p+'%';
+  // Macro bars
+  setBar('vP','fP','sP',t.p,T.p,'g','var(--lime)','2.2g/kg');
+  setBar('vC','fC','sC',t.c,T.c,'g','var(--sky)','');
+  setFatBar(t.f,T.f);
+  setBarK('vK','fK','sK',t.k,T.k);
+  renderMeals(vs.meals,t);
+  renderDonut(vs.meals);
+  updateDayNav();
+}
+
+function setBar(vid,fid,sid,val,tgt,unit,col,note){
+  const p=pct(val,tgt), rem=Math.max(0,tgt-Math.round(val));
+  g(vid).textContent=Math.round(val);
+  const f=g(fid);
+  if(f){f.style.width=p+'%';f.style.background=p>=100?'var(--coral)':col;}
+  g(sid).textContent=rem+unit+(note?' · '+note:'');
+}
+function setBarK(vid,fid,sid,val,tgt){
+  const p=pct(val,tgt), rem=Math.max(0,tgt-Math.round(val));
+  g(vid).textContent=fmt(Math.round(val));
+  const f=g(fid);
+  if(f){f.style.width=p+'%';f.style.background=p>=100?'var(--coral)':'var(--gold)';}
+  g(sid).textContent=fmt(rem)+' rim.';
+}
+
+// Fat bar: special logic — fat is a MAX limit. Warn when approaching it.
+function setFatBar(val,tgt){
+  const p=pct(val,tgt), rem=Math.max(0,tgt-Math.round(val));
+  g('vF').textContent=Math.round(val);
+  const fill=g('fF'), block=g('fatBlock'), badge=g('fatBadge');
+  if(!fill) return;
+  fill.style.width=p+'%';
+  // Color logic: green < 70%, warn 70-89%, red >= 90%
+  if(p>=100){
+    fill.style.background='var(--coral)';
+    block.className='mb fat-danger';
+    badge.className='fat-warn-badge fat-danger';
+    badge.textContent='⚠️ Superato!';
+    badge.style.display='inline';
+    g('sF').textContent=`${Math.abs(rem)}g oltre il limite!`;
+    g('sF').style.color='var(--coral)';
+  } else if(p>=90){
+    fill.style.background='var(--coral)';
+    block.className='mb fat-danger';
+    badge.className='fat-warn-badge fat-danger';
+    badge.textContent='⚠️ Attento!';
+    badge.style.display='inline';
+    g('sF').textContent=`Solo ${rem}g rim. — attenzione!`;
+    g('sF').style.color='var(--coral)';
+  } else if(p>=70){
+    fill.style.background='var(--warn)';
+    block.className='mb fat-warn';
+    badge.className='fat-warn-badge fat-warning';
+    badge.textContent='⚡ Prossimo al limite';
+    badge.style.display='inline';
+    g('sF').textContent=`${rem}g rim. · 1g/kg`;
+    g('sF').style.color='var(--warn)';
+  } else {
+    fill.style.background='var(--coral)';
+    block.className='mb';
+    badge.className='fat-warn-badge fat-ok';
+    badge.textContent='✓ OK';
+    badge.style.display='none';
+    g('sF').textContent=`${rem}g rim. · 1g/kg`;
+    g('sF').style.color='';
+  }
+}
+
+function renderMeals(meals,t){
+  const list=g('mealList'), totRow=g('mealsTotal');
+  const isToday=isViewingToday();
+  if(!meals||!meals.length){
+    list.innerHTML=`<div class="meals-empty"><span class="meals-empty-icon">🍽️</span>${isToday?'Nessun pasto ancora.<br>Scrivi nella barra o scatta una 📷':'Nessun pasto registrato questo giorno.'}</div>`;
+    totRow.style.display='none'; return;
+  }
+  list.innerHTML=meals.map((m,i)=>`
+    <div class="meal-row${m._new?' new-meal':''}">
+      <div class="meal-info">
+        <div class="meal-name">${m.name}</div>
+        <div class="meal-time">${m.time||''}</div>
+      </div>
+      <div class="meal-macros">
+        <div class="mm"><span class="mm-v" style="color:var(--gold)">${m.kcal}</span><span class="mm-l">kcal</span></div>
+        <div class="mm"><span class="mm-v" style="color:var(--lime)">${m.pro}g</span><span class="mm-l">pro</span></div>
+        <div class="mm"><span class="mm-v" style="color:var(--sky)">${m.carb}g</span><span class="mm-l">carb</span></div>
+        <div class="mm"><span class="mm-v" style="color:var(--coral)">${m.fat}g</span><span class="mm-l">fat</span></div>
+      </div>
+      ${isToday?`<button class="meal-del" onclick="delMeal(${i})" title="Rimuovi">✕</button>`:''}
+    </div>`).join('');
+  if(isToday) state.meals.forEach(m=>delete m._new);
+  const tt=t||totals(meals);
+  totRow.style.display='flex';
+  g('totK').textContent=fmt(Math.round(tt.k));
+  g('totP').textContent=Math.round(tt.p)+'g';
+  g('totC').textContent=Math.round(tt.c)+'g';
+  g('totF').textContent=Math.round(tt.f)+'g';
+}
+
+// ══════════════════════════════════════════════════════════════
+// DONUT
+// ══════════════════════════════════════════════════════════════
+const DC=['#c8ff57','#57c8ff','#ff6b4a','#ffb957','#c084fc','#47ffb8','#ff8fab','#ffd166','#a8e6cf','#ff9a8b'];
+function renderDonut(meals){
+  const ms=meals||getViewState().meals;
+  const card=g('donutCard');
+  if(!ms||ms.length<2){card.style.display='none';return;}
+  card.style.display='block';
+  const total=ms.reduce((s,m)=>s+m.kcal,0);
+  g('donutNum').textContent=fmt(total);
+  const cx=60,cy=60,r=42,sw=14,circ=2*Math.PI*r;
+  let off=0, paths='';
+  ms.forEach((m,i)=>{
+    const frac=total>0?m.kcal/total:0, dash=frac*circ;
+    paths+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${DC[i%DC.length]}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${(circ-dash).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+    off+=dash;
+  });
+  g('donutSvg').innerHTML=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--s3)" stroke-width="${sw}"/>`+paths;
+  g('donutLeg').innerHTML=ms.map((m,i)=>{
+    const pv=total>0?Math.round(m.kcal/total*100):0;
+    return`<div class="dl-row"><div class="dl-pip" style="background:${DC[i%DC.length]}"></div><span class="dl-name" title="${m.name}">${m.name}</span><span class="dl-pct">${pv}%</span><span class="dl-val">${m.kcal}</span></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════════════════════════
+function renderStats(){
+  const days=buildDays(), n=days.length;
+  const avgK=n?Math.round(days.reduce((s,d)=>s+d.t.k,0)/n):0;
+  const avgP=n?Math.round(days.reduce((s,d)=>s+d.t.p,0)/n):0;
+  const avgC=n?Math.round(days.reduce((s,d)=>s+d.t.c,0)/n):0;
+  const avgF=n?Math.round(days.reduce((s,d)=>s+d.t.f,0)/n):0;
+  const hit=days.filter(d=>d.t.k>=T.k*.9).length;
+  g('stAvg').innerHTML=`<em>${avgK?fmt(avgK):'—'}</em>`;
+  g('stAvgS').textContent=n?`media su ${n} giorni`:'Inizia a loggare';
+  g('stDays').innerHTML=`<em>${n}</em>`;
+  g('stHit').innerHTML=`<em>${hit}</em>`;
+  g('stPro').innerHTML=`<em>${avgP||'—'}g</em>`;
+  g('avgP').textContent=avgP?avgP+'g':'—'; g('avgPS').textContent=avgP?pct(avgP,T.p)+'% target':'145g';
+  g('avgC').textContent=avgC?avgC+'g':'—'; g('avgCS').textContent=avgC?pct(avgC,T.c)+'% target':'290g';
+  g('avgF').textContent=avgF?avgF+'g':'—'; g('avgFS').textContent=avgF?pct(avgF,T.f)+'% target':'65g';
+  render7Day(days); renderStacked(days); renderCompliance(days); renderRecap(days); renderHistory(days);
+}
+
+function buildDays(){
+  const seen=new Set(), days=[];
+  Object.entries(hist).forEach(([date,day])=>{
+    if(day.meals?.length){days.push({date,t:totals(day.meals)});seen.add(date);}
+  });
+  const td=todayKey();
+  if(state.meals.length){
+    if(seen.has(td)){const i=days.findIndex(d=>d.date===td);if(i>=0)days[i].t=totals(state.meals);}
+    else days.push({date:td,t:totals(state.meals)});
+  }
+  return days.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function getLast(days,n){
+  const out=[];
+  for(let i=n-1;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const key=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    out.push({key,lbl:d.toLocaleDateString('it-IT',{weekday:'short'}).slice(0,3),num:d.getDate(),t:days.find(x=>x.date===key)?.t||null});
+  }
+  return out;
+}
+function render7Day(days){
+  const chart=g('weekChart'), last7=getLast(days,7);
+  const maxK=Math.max(T.k*1.2,...last7.filter(d=>d.t).map(d=>d.t.k),1);
+  chart.innerHTML=last7.map(day=>{
+    const k=day.t?Math.round(day.t.k):0, h=Math.max(0,k/maxK*100);
+    const tH=Math.min(100,T.k/maxK*100), isToday=day.key===todayKey(), hit=k>=T.k*.9;
+    const bg=!day.t?'var(--s3)':hit?'var(--lime)':'var(--coral)';
+    return`<div class="bc-col" title="${day.lbl} ${day.num}: ${k||'—'}${k?' kcal':''}">
+      <div class="bc-bwrap"><div style="position:absolute;bottom:${tH.toFixed(1)}%;left:0;right:0;height:1px;background:rgba(200,255,87,.14);pointer-events:none"></div>
+        <div class="bc-bar" style="height:${h.toFixed(1)}%;background:${bg};opacity:${isToday?1:.65};${isToday?'box-shadow:0 0 8px rgba(200,255,87,.18)':''}"></div></div>
+      <div class="bc-lbl" style="color:${isToday?'var(--lime)':'var(--muted)'}">${day.lbl}</div>
+      <div class="bc-num">${k?(k>=1000?+(k/1000).toFixed(1)+'k':k):'—'}</div>
+    </div>`;
+  }).join('');
+}
+function renderStacked(days){
+  const chart=g('stackedChart'), last14=getLast(days,14);
+  const maxG=Math.max(...last14.filter(d=>d.t).map(d=>d.t.p+d.t.c+d.t.f),T.p+T.c+T.f,1);
+  chart.innerHTML=last14.map(day=>{
+    const t=day.t;
+    const ph=t?Math.max(0,t.p/maxG*100):0, ch=t?Math.max(0,t.c/maxG*100):0, fh=t?Math.max(0,t.f/maxG*100):0;
+    const isToday=day.key===todayKey();
+    return`<div class="stk-col" title="${day.lbl} ${day.num}: ${t?`P${Math.round(t.p)}g C${Math.round(t.c)}g G${Math.round(t.f)}g`:'—'}">
+      <div class="stk-bwrap">
+        <div class="stk-seg" style="height:${fh.toFixed(1)}%;background:var(--coral);opacity:${isToday?1:.6}"></div>
+        <div class="stk-seg" style="height:${ch.toFixed(1)}%;background:var(--sky);opacity:${isToday?1:.6}"></div>
+        <div class="stk-seg" style="height:${ph.toFixed(1)}%;background:var(--lime);border-radius:3px 3px 0 0;opacity:${isToday?1:.6}"></div>
+      </div>
+      <div class="stk-lbl" style="color:${isToday?'var(--lime)':'var(--muted)'}">${day.lbl}</div>
+    </div>`;
+  }).join('');
+}
+function renderCompliance(days){
+  const last14=getLast(days,14).filter(d=>d.t);
+  if(!last14.length){g('compScore').innerHTML='<span style="color:var(--muted)">—</span>';g('compSvg').innerHTML='<div style="color:var(--muted);font-size:.74rem;padding:20px 0">Nessun dato.</div>';return;}
+  const scores=last14.map(d=>({date:d.key,s:compliance(d.t)}));
+  const avg=Math.round(scores.reduce((a,b)=>a+b.s,0)/scores.length);
+  const col=avg>=80?'var(--lime)':avg>=60?'var(--warn)':'var(--coral)';
+  g('compScore').innerHTML=`<span style="color:${col}">${avg}</span>`;
+  const wrap=g('compSvg'); const W=wrap.offsetWidth||300, H=80;
+  if(scores.length<2){wrap.innerHTML='';return;}
+  const pts=scores.map((d,i)=>({x:i/(scores.length-1)*(W-20)+10,y:H-8-(d.s/100)*(H-18)}));
+  const pl=pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const area=`${pts[0].x},${H} `+pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')+` ${pts[pts.length-1].x},${H}`;
+  const tY=(H-8-0.8*(H-18)).toFixed(1);
+  const dots=pts.map((p,i)=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="${scores[i].s>=80?'var(--lime)':scores[i].s>=60?'var(--warn)':'var(--coral)'}" stroke="var(--s1)" stroke-width="1.5"/>`).join('');
+  wrap.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <line x1="10" y1="${tY}" x2="${W-10}" y2="${tY}" stroke="rgba(200,255,87,.16)" stroke-width="1" stroke-dasharray="4 3"/>
+    <polygon points="${area}" fill="rgba(200,255,87,.06)"/>
+    <polyline points="${pl}" fill="none" stroke="var(--lime)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    ${dots}
+  </svg>`;
+}
+function renderRecap(days){
+  if(!days.length){g('recapGrid').innerHTML='<div style="color:var(--muted);font-size:.75rem">Nessun dato.</div>';return;}
+  const bestK=[...days].sort((a,b)=>b.t.k-a.t.k)[0];
+  const bestP=[...days].sort((a,b)=>b.t.p-a.t.p)[0];
+  const bestC2=[...days].sort((a,b)=>compliance(b.t)-compliance(a.t))[0];
+  let streak=0;
+  const td=new Date();
+  for(let i=0;i<365;i++){const d2=new Date(td);d2.setDate(d2.getDate()-i);const key=`${d2.getFullYear()}-${pad(d2.getMonth()+1)}-${pad(d2.getDate())}`;if(!days.find(x=>x.date===key))break;streak++;}
+  const w7=getLast(days,7).filter(d=>d.t); const wPrev=getLast(days,14).slice(0,7).filter(d=>d.t);
+  const wAvg=w7.length?Math.round(w7.reduce((s,d)=>s+d.t.k,0)/w7.length):0;
+  const pAvg=wPrev.length?Math.round(wPrev.reduce((s,d)=>s+d.t.k,0)/wPrev.length):0;
+  const diff=wAvg-pAvg;
+  const fd=date=>{if(!date)return'—';const[,m,d]=date.split('-');const mo=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];return d+' '+mo[+m-1];};
+  g('recapGrid').innerHTML=`
+    <div class="rc"><div class="rc-icon">🏆</div><div class="rc-lbl">Miglior giorno</div><div class="rc-val pos">${fmt(Math.round(bestK.t.k))}</div><div class="rc-sub">${fd(bestK.date)}</div></div>
+    <div class="rc"><div class="rc-icon">💪</div><div class="rc-lbl">Più proteine</div><div class="rc-val pos">${Math.round(bestP.t.p)}g</div><div class="rc-sub">${fd(bestP.date)}</div></div>
+    <div class="rc"><div class="rc-icon">🎯</div><div class="rc-lbl">Best compliance</div><div class="rc-val pos">${compliance(bestC2.t)}%</div><div class="rc-sub">${fd(bestC2.date)}</div></div>
+    <div class="rc"><div class="rc-icon">🔥</div><div class="rc-lbl">Streak attuale</div><div class="rc-val" style="color:var(--warn)">${streak}</div><div class="rc-sub">giorni consecutivi</div></div>
+    <div class="rc"><div class="rc-icon">📅</div><div class="rc-lbl">Questa settimana</div><div class="rc-val">${wAvg?fmt(wAvg):'—'}</div><div class="rc-sub">kcal/giorno</div></div>
+    <div class="rc"><div class="rc-icon">${diff>=0?'📈':'📉'}</div><div class="rc-lbl">Vs sett. prec.</div><div class="rc-val ${diff>=0?'pos':'neg'}">${pAvg?(diff>0?'+':'')+diff:'—'}</div><div class="rc-sub">${pAvg?'kcal diff':'dati insuff.'}</div></div>`;
+}
+function renderHistory(days){
+  const list=g('historyList');
+  const sorted=[...days].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,21);
+  if(!sorted.length){list.innerHTML=`<div class="meals-empty"><span class="meals-empty-icon">📊</span>Inizia a loggare.</div>`;return;}
+  const mo=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  list.innerHTML=sorted.map(({date,t})=>{
+    const[,m,d]=date.split('-'), isToday=date===todayKey();
+    const lbl=isToday?'Oggi':d+' '+mo[+m-1];
+    const p=pct(t.k,T.k), hit=t.k>=T.k*.9;
+    return`<div class="hr-row" onclick="jumpToDay('${date}')" style="cursor:pointer">
+      <div class="hr-date" style="color:${isToday?'var(--lime)':'var(--text)'}">${lbl}</div>
+      <div class="hr-bar-bg"><div class="hr-bar-fill" style="width:${p}%;background:${hit?'var(--lime)':'var(--coral)'}"></div></div>
+      <div class="hr-kcal" style="color:${hit?'var(--lime)':'var(--text)'}">${fmt(Math.round(t.k))}<span style="font-size:.5rem;color:var(--muted)"> k</span></div>
+      <div class="hr-mac"><span class="hr-mv" style="color:var(--lime)">${Math.round(t.p)}</span><span class="hr-ml">g pro</span></div>
+      <div class="hr-mac"><span class="hr-mv" style="color:var(--sky)">${Math.round(t.c)}</span><span class="hr-ml">g carb</span></div>
+      <div><span class="badge ${hit?'ok':'low'}">${hit?'✓':'Sotto'}</span></div>
+    </div>`;
+  }).join('');
+}
+function jumpToDay(date){
+  viewingDate=date===todayKey()?'':date;
+  updateDayNav();
+  renderToday();
+  goTab('oggi',document.getElementById('bn-oggi'));
+}
+
+// ══════════════════════════════════════════════════════════════
+// PASTI SALVATI
+// ══════════════════════════════════════════════════════════════
+function renderPasti(){
+  const grid=g('presetGrid');
+  if(!presets.length){
+    grid.innerHTML=`<button class="empty-preset-btn" onclick="openModal()"><span style="font-size:1.1rem;color:var(--lime)">+</span>Crea il tuo primo pasto predefinito</button>`;
+  } else {
+    grid.innerHTML=presets.map((pr,i)=>`
+      <div class="preset-card">
+        <div class="pc-top"><div><div class="pc-name">${pr.name}</div><div class="pc-cat">${pr.cat}</div></div>
+          <div class="pc-acts"><button class="pcb log" onclick="logPreset(${i})">Log</button><button class="pcb del" onclick="delPreset(${i})">✕</button></div></div>
+        <div class="pc-macros">
+          <div class="pcm"><span class="pcm-v" style="color:var(--gold)">${pr.totals.k}</span><span class="pcm-l">kcal</span></div>
+          <div class="pcm"><span class="pcm-v" style="color:var(--lime)">${pr.totals.p}g</span><span class="pcm-l">pro</span></div>
+          <div class="pcm"><span class="pcm-v" style="color:var(--sky)">${pr.totals.c}g</span><span class="pcm-l">carb</span></div>
+          <div class="pcm"><span class="pcm-v" style="color:var(--coral)">${pr.totals.f}g</span><span class="pcm-l">fat</span></div>
+        </div>
+        <div class="pc-ings">${pr.ingredients.map(x=>`• ${x.name}`).join('<br>')}</div>
+      </div>`).join('');
+  }
+  g('suggestionsArea').innerHTML=Object.entries(SUGGESTIONS).map(([cat,items])=>`
+    <div class="sh" style="margin-top:16px;margin-bottom:8px"><div class="sh-title" style="font-size:.88rem">${{Colazione:'☀️',Pranzo:'🍽️',Cena:'🌙',Snack:'🥜'}[cat]||'🍽️'} ${cat}</div></div>
+    <div class="sugg-grid">${items.map((s,i)=>`
+      <div class="sugg-card">
+        <div class="sc-top"><span class="sc-emoji">${s.emoji}</span><div><div class="sc-name">${s.name}</div><div class="sc-kcal">${s.kcal} kcal</div></div></div>
+        <div class="sc-macs"><span class="scm"><b style="color:var(--lime)">${s.p}g</b> pro</span><span class="scm"><b style="color:var(--sky)">${s.c}g</b> carb</span><span class="scm"><b style="color:var(--coral)">${s.f}g</b> fat</span></div>
+        <div class="sc-desc">${s.desc}</div>
+        <button class="slog-btn" onclick="logSugg('${cat}',${i})">+ Aggiungi a oggi</button>
+      </div>`).join('')}</div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// CUSTOM FOOD
+// ══════════════════════════════════════════════════════════════
+function addCustomFood(){
+  const name=(g('cfName').value||'').trim(), cat=g('cfCat').value;
+  const k=parseFloat(g('cfK').value), p=parseFloat(g('cfP').value);
+  const c=parseFloat(g('cfC').value), f=parseFloat(g('cfF').value);
+  const aliasRaw=(g('cfAlias').value||'').trim();
+  if(!name){toast('err','⚠️ Nome mancante','Inserisci il nome.');return;}
+  if([k,p,c,f].some(v=>isNaN(v)||v<0)){toast('err','⚠️ Valori incompleti','Compila tutti i campi.');return;}
+  const aliases=aliasRaw?aliasRaw.split(/[,;]/).map(s=>s.trim()).filter(Boolean):[];
+  const food={n:name,a:[name.toLowerCase(),...aliases],cat,k,p,c,f,_custom:true};
+  food._k=[food.n.toLowerCase(),...food.a.map(x=>x.toLowerCase())];
+  customDB.push(food); save();
+  ['cfName','cfK','cfP','cfC','cfF','cfAlias'].forEach(id=>{const el=g(id);if(el)el.value='';});
+  renderDB();
+  toast('ok',`✅ "${name}" aggiunto!`,`${k} kcal · P${p}g C${c}g G${f}g`);
+}
+function deleteCustom(i){
+  if(!confirm(`Eliminare "${customDB[i].n}"?`)) return;
+  customDB.splice(i,1); save(); renderDB();
+}
+
+// ══════════════════════════════════════════════════════════════
+// DATABASE
+// ══════════════════════════════════════════════════════════════
+function setDbF(f,btn){
+  dbFilt=f;
+  document.querySelectorAll('.dbf').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDB();
+}
+function renderDB(){
+  const q=(g('dbSearch')?.value||'').toLowerCase().trim();
+  const all=getAllDB();
+  let items=dbFilt==='custom'?customDB.map(f=>({...f,_custom:true})):all;
+  if(q) items=items.filter(f=>f._k.some(k=>k.includes(q))||f.cat.toLowerCase().includes(q));
+  g('dbBody').innerHTML=items.map((f)=>{
+    const isC=f._custom, ci=isC?customDB.findIndex(x=>x.n===f.n):-1;
+    const del=isC?`<button onclick="deleteCustom(${ci})" style="background:none;border:none;cursor:pointer;color:var(--dim);font-size:.75rem;padding:3px 6px;border-radius:4px;min-height:32px" ontouchstart="this.style.color='var(--coral)'" ontouchend="this.style.color='var(--dim)'">✕</button>`:'';
+    let unitCell='<span style="color:var(--dim);font-size:.68rem">—</span>';
+    if(f.g){
+      const kcalU=Math.round(f.k*f.g/100), proU=(f.p*f.g/100).toFixed(1), ul=f.ul||`1 ${f.u||'pz'} ≈ ${f.g}g`;
+      unitCell=`<div style="font-size:.68rem;color:var(--muted);text-align:right;line-height:1.4"><div style="font-family:'Fraunces',serif;font-weight:700;font-size:.8rem;color:var(--gold)">${kcalU} kcal</div><div style="color:var(--lime)">${proU}g pro</div><div style="font-size:.58rem;color:var(--dim)">${ul}</div></div>`;
+    } else if(f.portions){
+      unitCell=`<div style="font-size:.65rem;color:var(--muted);text-align:right;line-height:1.5">${f.portions.map(por=>`<div><b style="color:var(--gold)">${Math.round(f.k*por.g/100)}</b>k · ${por.label}</div>`).join('')}</div>`;
+    }
+    return`<tr>
+      <td><b style="font-weight:600">${f.n}</b>${isC?'<span class="db-custom-tag">Custom</span>':''}<div class="db-alias">${(f.a||[]).slice(0,3).join(' · ')}</div></td>
+      <td><span class="db-cat-tag">${f.cat}</span></td>
+      <td class="db-num" style="color:var(--gold)">${f.k}</td>
+      <td class="db-num" style="color:var(--lime)">${f.p}g</td>
+      <td class="db-num" style="color:var(--sky)">${f.c}g</td>
+      <td class="db-num" style="color:var(--coral)">${f.f}g</td>
+      <td>${unitCell}</td>
+      <td>${del}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// PRESET MODAL
+// ══════════════════════════════════════════════════════════════
+let modalIngs=[];
+function openModal(){
+  modalIngs=[];
+  ['mealName','ingInp'].forEach(id=>g(id).value='');
+  g('mealCat').selectedIndex=2;
+  renderIngList();
+  g('modalOverlay').classList.add('open');
+  setTimeout(()=>g('mealName').focus(),300);
+}
+function closeModal(){g('modalOverlay').classList.remove('open');}
+function closeModalIfBg(e){if(e.target===g('modalOverlay'))closeModal();}
+function addIng(){
+  const inp=g('ingInp'), raw=(inp.value||'').trim(); if(!raw) return;
+  const r=parseItem(raw);
+  if(!r){toast('err','⚠️ Non trovato',`"${raw}" non è nel DB.`);return;}
+  modalIngs.push(r); inp.value=''; inp.focus(); renderIngList();
+}
+function renderIngList(){
+  const list=g('ingList');
+  if(!modalIngs.length){list.innerHTML='<div style="font-size:.68rem;color:var(--muted);padding:4px 0">Nessun ingrediente…</div>';return;}
+  list.innerHTML=modalIngs.map((m,i)=>`
+    <div class="ing-row"><span class="ing-name">${m.name}</span><span class="ing-mac">${m.kcal}kcal P${m.pro}g</span>
+      <button class="ing-del" onclick="rmIng(${i})">✕</button></div>`).join('');
+}
+function rmIng(i){modalIngs.splice(i,1);renderIngList();}
+function savePreset(){
+  const name=(g('mealName').value||'').trim(), cat=g('mealCat').value;
+  if(!name){toast('err','⚠️ Nome mancante','Dai un nome al pasto.');return;}
+  if(!modalIngs.length){toast('err','⚠️ Vuoto','Aggiungi almeno un ingrediente.');return;}
+  const tot=modalIngs.reduce((a,m)=>({k:a.k+m.kcal,p:a.p+m.pro,c:a.c+m.carb,f:a.f+m.fat}),{k:0,p:0,c:0,f:0});
+  presets.push({name,cat,ingredients:modalIngs.map(m=>({name:m.name,kcal:m.kcal,pro:m.pro,carb:m.carb,fat:m.fat})),totals:{k:Math.round(tot.k),p:+tot.p.toFixed(1),c:+tot.c.toFixed(1),f:+tot.f.toFixed(1)}});
+  save(); closeModal(); renderPasti();
+  toast('ok','✅ Salvato!',`${name} · ${Math.round(tot.k)} kcal`);
+}
+function logPreset(i){
+  if(!isViewingToday()){toast('err','⚠️ Giorno passato','Puoi loggare solo su oggi.');return;}
+  const pr=presets[i];
+  pr.ingredients.forEach(ing=>state.meals.push({...ing,time:getTime(),_new:true}));
+  save(); renderToday(); goTab('oggi',g('bn-oggi'));
+  toast('ok','✅ Aggiunto!',`${pr.name} · ${pr.totals.k} kcal`);
+}
+function logSugg(cat,i){
+  if(!isViewingToday()){toast('err','⚠️ Giorno passato','Torna ad oggi per loggare.');return;}
+  const s=SUGGESTIONS[cat][i];
+  const{ok}=parseInput(s.ing);
+  if(!ok.length){toast('err','⚠️ Errore','Impossibile loggare.');return;}
+  ok.forEach(r=>{r._new=true;state.meals.push(r);}); save(); renderToday(); goTab('oggi',g('bn-oggi'));
+  toast('ok','✅ Aggiunto!',`${s.name} · ${s.kcal} kcal`);
+}
+function delPreset(i){if(!confirm(`Eliminare "${presets[i].name}"?`))return;presets.splice(i,1);save();renderPasti();}
+
+// ══════════════════════════════════════════════════════════════
+// LOG MEAL
+// ══════════════════════════════════════════════════════════════
+function logMeal(){
+  if(!isViewingToday()){toast('err','⚠️ Giorno passato','Non puoi modificare giorni passati.');return;}
+  const inp=g('barInput'), raw=(inp.value||'').trim(); if(!raw) return;
+  hideSugg();
+  const{ok,bad}=parseInput(raw);
+  if(!ok.length&&bad.length){toast('err','⚠️ Non trovati',`Controlla: ${bad.join(', ')}`);return;}
+  if(bad.length){
+    const ua=g('ua');
+    ua.innerHTML=`<b>⚠️ Ignorati:</b> ${bad.join(', ')} — vedi Database.`;
+    ua.style.display='block'; setTimeout(()=>ua.style.display='none',5000);
+  } else {g('ua').style.display='none';}
+  ok.forEach(r=>{r._new=true;state.meals.push(r);}); save(); renderToday(); inp.value='';
+  const s=ok.reduce((a,r)=>({k:a.k+r.kcal,p:a.p+r.pro}),{k:0,p:0});
+  toast('ok',`✅ ${ok.length} aggiunto`,`+${s.k} kcal · +${s.p}g pro`);
+}
+
+// ══════════════════════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════════════════════
+function openSettings(){
+  const ak=localStorage.getItem(AK)||'';
+  const inp=g('apiKeyInput');
+  if(!inp) return;
+  inp.value=ak;
+  inp.oninput=e=>updateApiStatus(e.target.value);
+  updateApiStatus(ak);
+  g('setKcal').value=T.k;
+  g('setPro').value=T.p;
+  g('setCarb').value=T.c;
+  g('setFat').value=T.f;
+  g('settingsOverlay').classList.add('open');
+}
+function closeSettings(){g('settingsOverlay').classList.remove('open');}
+function closeSettingsIfBg(e){if(e.target===g('settingsOverlay'))closeSettings();}
+function updateApiStatus(key){
+  const s=g('apiStatus');
+  if(key&&key.startsWith('sk-ant')){
+    s.className='api-status ok'; s.textContent='✓ API Key configurata';
+  } else if(key){
+    s.className='api-status missing'; s.textContent='⚠️ Formato non valido';
+  } else {
+    s.className='api-status missing'; s.textContent='Non configurata — la funzione 📷 non funzionerà';
+  }
+}
+// apiKeyInput listener added in openSettings()
+function saveSettings(){
+  const ak=(g('apiKeyInput').value||'').trim();
+  const k=parseInt(g('setKcal').value)||2325;
+  const p=parseInt(g('setPro').value)||145;
+  const c=parseInt(g('setCarb').value)||290;
+  const f=parseInt(g('setFat').value)||65;
+  if(ak) localStorage.setItem(AK,ak); else localStorage.removeItem(AK);
+  T={k,p,c,f};
+  try{localStorage.setItem(TK,JSON.stringify(T));}catch(e){}
+  closeSettings(); renderToday();
+  toast('ok','✅ Salvato','Impostazioni aggiornate.');
+}
+
+// ══════════════════════════════════════════════════════════════
+// CAMERA / AI SCAN
+// ══════════════════════════════════════════════════════════════
+function openCamera(){
+  camImageB64=null; camPendingMeal=null;
+  g('camPreview').classList.remove('show');
+  g('camPlaceholder').classList.remove('hide');
+  g('camResult').classList.remove('show');
+  g('camLoading').classList.remove('show');
+  g('camAnalyzeBtn').disabled=true;
+  g('camAddBtn') && (g('camAddBtn').style.display='none');
+  g('camOverlay').classList.add('open');
+}
+function closeCamera(){
+  g('camOverlay').classList.remove('open');
+  g('camFileInput').value='';
+  camImageB64=null; camPendingMeal=null;
+}
+function onPhotoSelected(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const b64=e.target.result.split(',')[1];
+    camImageB64=b64;
+    g('camPreview').src=e.target.result;
+    g('camPreview').classList.add('show');
+    g('camPlaceholder').classList.add('hide');
+    g('camAnalyzeBtn').disabled=false;
+    g('camResult').classList.remove('show');
+    g('camLoading').classList.remove('show');
+    camPendingMeal=null;
+    if(g('camAddBtn')) g('camAddBtn').style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+async function analyzePhoto(){
+  if(!camImageB64){toast('err','⚠️ Nessuna foto','Seleziona prima una foto.');return;}
+  const ak=localStorage.getItem(AK)||'';
+  if(!ak||!ak.startsWith('sk-ant')){
+    toast('err','⚠️ API Key mancante','Vai in Impostazioni ⚙️ e inserisci la tua Anthropic API Key.');
+    return;
+  }
+  g('camAnalyzeBtn').disabled=true;
+  g('camResult').classList.remove('show');
+  g('camLoading').classList.add('show');
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':ak,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({
+        model:'claude-opus-4-5',
+        max_tokens:400,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:camImageB64}},
+          {type:'text',text:'Sei un nutrizionista. Analizza questo cibo e stima i valori nutrizionali totali del piatto. Rispondi SOLO con JSON valido, zero testo, zero markdown. Formato: {"name":"nome breve del piatto","kcal":numero,"pro":grammi_proteine,"carb":grammi_carboidrati,"fat":grammi_grassi,"note":"stima approssimativa in 1 frase"}'}
+        ]}]
+      })
+    });
+    const data=await res.json();
+    if(data.error) throw new Error(data.error.message);
+    const raw=(data.content||[]).map(c=>c.text||'').join('').trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'').trim();
+    const meal=JSON.parse(raw);
+    camPendingMeal={name:meal.name,kcal:Math.round(meal.kcal),pro:+(meal.pro).toFixed(1),carb:+(meal.carb).toFixed(1),fat:+(meal.fat).toFixed(1),time:getTime(),_new:true};
+    g('camResult').classList.add('show');
+    g('camResultName').textContent=meal.name+(meal.note?' — '+meal.note:'');
+    g('camResultMacros').innerHTML=`
+      <div class="crm"><span class="crm-v" style="color:var(--gold)">${camPendingMeal.kcal}</span><span class="crm-l">kcal</span></div>
+      <div class="crm"><span class="crm-v" style="color:var(--lime)">${camPendingMeal.pro}g</span><span class="crm-l">pro</span></div>
+      <div class="crm"><span class="crm-v" style="color:var(--sky)">${camPendingMeal.carb}g</span><span class="crm-l">carb</span></div>
+      <div class="crm"><span class="crm-v" style="color:var(--coral)">${camPendingMeal.fat}g</span><span class="crm-l">fat</span></div>`;
+    const addBtn=g('camAddBtn');
+    if(addBtn){addBtn.style.display='flex';addBtn.onclick=addCamResult;}
+  }catch(err){
+    toast('err','⚠️ Errore AI',err.message||'Riprova.');
+  } finally {
+    g('camLoading').classList.remove('show');
+    g('camAnalyzeBtn').disabled=false;
+  }
+}
+function addCamResult(){
+  if(!camPendingMeal){return;}
+  if(!isViewingToday()){toast('err','⚠️ Giorno passato','Torna ad oggi per loggare.');return;}
+  state.meals.push(camPendingMeal); save(); renderToday();
+  closeCamera(); goTab('oggi',g('bn-oggi'));
+  toast('ok','✅ Aggiunto!',`${camPendingMeal.name} · ${camPendingMeal.kcal} kcal`);
+}
+
+// ══════════════════════════════════════════════════════════════
+// AUTOCOMPLETE
+// ══════════════════════════════════════════════════════════════
+function onInput(e){
+  const val=e.target.value, parts=val.split(/[,;]/), last=parts[parts.length-1].trim();
+  const fq=last.replace(/[\d.,]+\s*(g|gr|ml|kg|pz|pezzi|pezzo|cl|dl)?/gi,'').trim();
+  if(fq.length<2){hideSugg();return;}
+  const q=fq.toLowerCase(), all=getAllDB();
+  const hits=all.filter(f=>f._k.some(k=>k.includes(q)||q.includes(k.split(' ')[0]))).slice(0,7);
+  if(!hits.length){hideSugg();return;}
+  const box=g('suggBox');
+  box.innerHTML=hits.map(f=>`
+    <div class="si" onclick="applySugg('${(f.a[0]||f.n).replace(/'/g,"\'")}')">
+      <span class="si-name">${f.n}${f._custom?'<span style="font-size:.56rem;color:var(--purple);margin-left:4px">✦</span>':''}</span>
+      <span class="si-k">${f.k}</span>
+      <span class="si-m">P${f.p} C${f.c}</span>
+    </div>`).join('');
+  box.style.display='block';
+}
+function applySugg(key){
+  const inp=g('barInput'), parts=inp.value.split(/[,;]/);
+  const last=parts[parts.length-1];
+  const nm=last.match(/(\d+[\.,]?\d*)\s*(g|gr|ml)?/i);
+  const qty=nm?nm[1]+(nm[2]||'g'):'100g';
+  parts[parts.length-1]=' '+key+' '+qty;
+  inp.value=parts.join(','); hideSugg(); inp.focus();
+}
+function hideSugg(){const b=g('suggBox');if(b)b.style.display='none';}
+function onKey(e){if(e.key==='Enter')logMeal();if(e.key==='Escape')hideSugg();}
+document.addEventListener('click',e=>{
+  const b=g('suggBox'),i=g('barInput');
+  if(b&&i&&!b.contains(e.target)&&e.target!==i) hideSugg();
+});
+
+// ══════════════════════════════════════════════════════════════
+// ACTIONS & UTILS
+// ══════════════════════════════════════════════════════════════
+function delMeal(i){
+  if(!isViewingToday()) return;
+  state.meals.splice(i,1); save(); renderToday();
+}
+function resetDay(){
+  if(!isViewingToday()) return;
+  if(!confirm('Svuota tutti i pasti di oggi?')) return;
+  state.meals=[]; save(); renderToday();
+  toast('ok','🗑️ Reset','Giornata azzerata.');
+}
+function g(id){return document.getElementById(id);}
+function fmt(n){return n>=1000?n.toLocaleString('it-IT'):String(n);}
+
+let _tt;
+function toast(type,title,body){
+  const t=g('toast');
+  g('toastI').textContent=type==='ok'?'✅':'⚠️';
+  g('toastT').textContent=title;
+  g('toastB').textContent=body;
+  t.className='toast '+type+' show';
+  clearTimeout(_tt); _tt=setTimeout(()=>t.className='toast',4000);
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+load();
+renderToday();
+// Init api status on settings open
+</script>
+</body>
+</html>
